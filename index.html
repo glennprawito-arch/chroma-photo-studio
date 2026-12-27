@@ -64,7 +64,7 @@
     /* ===== App Shell ===== */
     .app {
       display: grid;
-      grid-template-rows: calc(52px + var(--safe-top)) 1fr auto;
+      grid-template-rows: calc(52px + var(--safe-top)) minmax(0, 1fr);
       height: 100dvh;
       width: 100vw;
       overflow: hidden;
@@ -184,7 +184,9 @@
     .workspace {
       display: flex;
       flex-direction: column;
+      height: 100%;
       min-height: 0;
+      min-width: 0;
       overflow: hidden;
       position: relative;
     }
@@ -226,11 +228,12 @@
       justify-content: center;
       max-width: 100%;
       max-height: 100%;
+      min-width: 0;
+      min-height: 0;
       border-radius: 6px;
       overflow: hidden;
       box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
       background: #0c0c0f;
-      flex-shrink: 0;
       transition: padding 0.18s ease, background 0.18s ease;
     }
 
@@ -243,14 +246,16 @@
       display: block;
       max-width: 100%;
       max-height: 100%;
+      min-width: 0;
+      min-height: 0;
       line-height: 0;
-      flex-shrink: 0;
     }
 
     #previewCanvas {
       display: block;
-      max-width: 100%;
-      max-height: 100%;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
     }
 
     #originalCanvas {
@@ -584,6 +589,7 @@
     .mobile-dock {
       display: flex;
       flex-direction: column;
+      flex-shrink: 0;
       background: rgba(14, 14, 18, 0.92);
       backdrop-filter: blur(26px) saturate(160%);
       -webkit-backdrop-filter: blur(26px) saturate(160%);
@@ -2136,8 +2142,9 @@
         const frameX = (parseFloat(vpStyle.paddingLeft) || 0) + (parseFloat(vpStyle.paddingRight) || 0);
         const frameY = (parseFloat(vpStyle.paddingTop) || 0) + (parseFloat(vpStyle.paddingBottom) || 0);
 
-        const availW = Math.max(40, canvasWrap.clientWidth - padX - frameX);
-        const availH = Math.max(40, canvasWrap.clientHeight - padY - frameY);
+        const rect = canvasWrap.getBoundingClientRect();
+        const availW = Math.max(40, Math.floor(rect.width - padX - frameX));
+        const availH = Math.max(40, Math.floor(rect.height - padY - frameY));
 
         const ratio = previewCanvas.width / previewCanvas.height;
         let w = availW;
@@ -2145,6 +2152,10 @@
         if (h > availH) {
           h = availH;
           w = h * ratio;
+        }
+        if (w > availW) {
+          w = availW;
+          h = w / ratio;
         }
         const fw = Math.max(1, Math.floor(w));
         const fh = Math.max(1, Math.floor(h));
@@ -2375,6 +2386,10 @@
         renderAllThumbnails();
         updateExportFilename();
         fitCanvasDisplay();
+        requestAnimationFrame(() => {
+          fitCanvasDisplay();
+          setTimeout(fitCanvasDisplay, 80);
+        });
         scheduleRender();
       }
 
