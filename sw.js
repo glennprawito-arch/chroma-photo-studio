@@ -1,4 +1,4 @@
-const CACHE_NAME = "chroma-photo-studio-v4";
+const CACHE_NAME = "chroma-photo-studio-v5";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
