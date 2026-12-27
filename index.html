@@ -1624,6 +1624,10 @@
       const toastEl = document.getElementById("toast");
 
       let toastTimer = null;
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+      }
+
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add("show");
@@ -2317,7 +2321,7 @@
         updateExportFilename();
       }
 
-      function syncAllUI() {
+      function syncAllUI(opts = {}) {
         for (const g of CONTROL_GROUPS) {
           for (const c of g.controls) {
             const s = document.getElementById(`slider-${c.key}`);
@@ -2331,7 +2335,7 @@
         document.querySelectorAll(".preset-card").forEach((el) => {
           el.classList.toggle("active", el.dataset.id === currentPresetId);
         });
-        renderMobileTray();
+        if (!opts.skipMobileTray) renderMobileTray();
       }
 
       // ===== Rendering =====
@@ -2559,6 +2563,31 @@
         // Preserve current edits first
         saveCurrentEditsToBatchItem();
 
+        // If user already had a single photo open (not yet in batchItems), keep it as #1
+        if (batchItems.length === 0 && originalImage) {
+          const tc0 = document.createElement("canvas");
+          tc0.width = 96; tc0.height = 96;
+          const tctx0 = tc0.getContext("2d");
+          const iw0 = originalWidth, ih0 = originalHeight;
+          const side0 = Math.min(iw0, ih0);
+          tctx0.drawImage(originalImage, (iw0 - side0) / 2, (ih0 - side0) / 2, side0, side0, 0, 0, 96, 96);
+          batchItems.push({
+            id: `b-seed-${Date.now()}`,
+            name: originalFileName,
+            width: iw0,
+            height: ih0,
+            img: originalImage,
+            thumbUrl: tc0.toDataURL("image/jpeg", 0.72),
+            params: { ...currentParams },
+            base: { ...basePresetParams },
+            presetId: currentPresetId,
+            strength: presetStrength,
+            frame: currentFrame,
+            status: "ready"
+          });
+          activeBatchIndex = 0;
+        }
+
         const startIdx = batchItems.length;
         let loadedCount = 0;
         const baseLook = {
@@ -2636,12 +2665,14 @@
         batchCountBadge.textContent = count;
         batchCountBadge.classList.toggle("show", count > 0);
         batchStrip.classList.toggle("show", count > 1);
+        requestAnimationFrame(fitCanvasDisplay);
         batchSubtitle.textContent = count
           ? `${count} photo(s) in queue — click any photo to tweak individually.`
           : "Load 10, 20, or more photos and export all at full resolution.";
         batchExportAllBtn.disabled = count === 0 || batchRunning;
         batchExportAllBtn.textContent = count ? `Export All (${count})` : "Export All";
         batchApplyAllBtn.disabled = count === 0 || batchRunning;
+        batchClearBtn.disabled = batchRunning;
 
         // Horizontal quick strip under canvas
         batchStrip.innerHTML = "";
@@ -2667,8 +2698,8 @@
           row.innerHTML = `
             <img src="${item.thumbUrl}" alt="" />
             <div class="batch-row-info">
-              <div class="batch-row-name">${item.name}</div>
-              <div class="batch-row-meta">${item.width}×${item.height} · ${pName}</div>
+              <div class="batch-row-name">${escapeHtml(item.name)}</div>
+              <div class="batch-row-meta">${item.width}×${item.height} · ${escapeHtml(pName)}</div>
             </div>
             <span class="batch-status ${item.status}">${statusLabel}</span>
             <button type="button" class="preset-del" title="Remove">×</button>
@@ -2680,10 +2711,21 @@
           row.querySelector(".preset-del").addEventListener("click", (e) => {
             e.stopPropagation();
             if (batchRunning) return;
+            const removingActive = idx === activeBatchIndex;
             batchItems.splice(idx, 1);
-            if (activeBatchIndex >= batchItems.length) activeBatchIndex = batchItems.length - 1;
-            updateBatchUI();
-            if (activeBatchIndex >= 0) selectBatchItem(activeBatchIndex);
+            if (batchItems.length === 0) {
+              activeBatchIndex = -1;
+              updateBatchUI();
+              return;
+            }
+            if (removingActive) {
+              const nextIdx = Math.min(idx, batchItems.length - 1);
+              activeBatchIndex = -1; // prevent overwriting next item with deleted item's edits
+              selectBatchItem(nextIdx);
+            } else {
+              if (idx < activeBatchIndex) activeBatchIndex--;
+              updateBatchUI();
+            }
           });
           batchList.appendChild(row);
         });
@@ -2809,7 +2851,7 @@
         presetStrength = Number(strengthSlider.value);
         valStrength.textContent = `${presetStrength}%`;
         blendWithStrength();
-        syncAllUI();
+        syncAllUI({ skipMobileTray: true });
         scheduleRender();
       });
       strengthSlider.addEventListener("change", pushHistory);
@@ -2827,6 +2869,7 @@
       const startBefore = () => {
         if (splitMode) return;
         holdingBefore = true;
+        wasHoldingBefore = true;
         canvasInner.classList.add("holding-before");
         scheduleRender();
       };
@@ -2844,9 +2887,12 @@
       window.addEventListener("pointerup", endBefore);
       window.addEventListener("pointercancel", endBefore);
 
-      // Double-tap photo canvas for fullscreen clean view
+      // Double-tap photo canvas for fullscreen clean view (ignore if releasing a before/after hold)
       let lastTap = 0;
+      let wasHoldingBefore = false;
+      previewCanvas.addEventListener("touchstart", () => { wasHoldingBefore = false; }, { passive: true });
       previewCanvas.addEventListener("touchend", () => {
+        if (holdingBefore || wasHoldingBefore) { wasHoldingBefore = false; lastTap = 0; return; }
         const now = Date.now();
         if (now - lastTap < 280) {
           appEl.classList.toggle("chrome-hidden");
