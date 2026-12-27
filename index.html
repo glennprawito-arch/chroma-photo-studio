@@ -835,6 +835,141 @@
       input[type="range"]::-webkit-slider-thumb { width: 14px; height: 14px; border-width: 2px; }
     }
 
+    /* ===== Batch Filmstrip & Modal ===== */
+    .batch-count-badge {
+      display: none;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #09090b;
+      font-size: 9.5px;
+      font-weight: 800;
+      align-items: center;
+      justify-content: center;
+      margin-left: 2px;
+    }
+    .batch-count-badge.show { display: inline-flex; }
+
+    .batch-strip {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: rgba(10, 10, 14, 0.86);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .batch-strip.show { display: flex; }
+    .batch-strip::-webkit-scrollbar { display: none; }
+
+    .batch-thumb-item {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #0d0d11;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, transform 0.1s ease;
+    }
+    .batch-thumb-item:active { transform: scale(0.94); }
+    .batch-thumb-item.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+    }
+    .batch-thumb-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .batch-thumb-idx {
+      position: absolute;
+      bottom: 2px;
+      left: 3px;
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .batch-modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 82dvh;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+    }
+    .batch-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 120px;
+      max-height: 46dvh;
+      padding-right: 2px;
+    }
+    .batch-list::-webkit-scrollbar { width: 5px; }
+    .batch-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 3px; }
+
+    .batch-row {
+      display: grid;
+      grid-template-columns: 46px 1fr auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.025);
+      cursor: pointer;
+    }
+    .batch-row.active { border-color: rgba(245, 158, 11, 0.55); background: rgba(245, 158, 11, 0.08); }
+    .batch-row img { width: 46px; height: 46px; border-radius: 7px; object-fit: cover; display: block; }
+    .batch-row-info { min-width: 0; }
+    .batch-row-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .batch-row-meta { font-size: 10.5px; color: var(--text-dim); }
+    .batch-status {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    .batch-status.rendering { color: #fbbf24; border-color: rgba(245,158,11,0.45); background: rgba(245,158,11,0.12); }
+    .batch-status.done { color: #5eead4; border-color: rgba(20,184,166,0.45); background: rgba(20,184,166,0.12); }
+    .batch-status.err { color: #f87171; border-color: rgba(239,68,68,0.45); }
+
+    .batch-progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+      display: none;
+    }
+    .batch-progress-track.show { display: block; }
+    .batch-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #14b8a6, #f59e0b);
+      transition: width 0.2s ease;
+    }
+
     /* ===== Modal & Toast ===== */
     .modal-backdrop {
       position: fixed; inset: 0;
@@ -898,10 +1033,15 @@
       </div>
 
       <div class="top-actions">
-        <input id="fileInput" type="file" accept="image/*" hidden />
-        <button class="icon-btn" id="openBtn" title="Open Photo (O)">
+        <input id="fileInput" type="file" accept="image/*" multiple hidden />
+        <button class="icon-btn" id="openBtn" title="Open Photo(s) (O)">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span class="desktop-label">Open</span>
+        </button>
+        <button class="icon-btn" id="batchBtn" title="Batch Queue &amp; Multi-Export (B)">
+          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 5V3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
+          <span class="desktop-label">Batch</span>
+          <span class="batch-count-badge" id="batchCountBadge">0</span>
         </button>
         <button class="icon-btn" id="autoBtn" title="Auto Enhance (A)">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
@@ -997,6 +1137,8 @@
           </div>
         </div>
 
+        <div class="batch-strip" id="batchStrip"></div>
+
         <footer class="stage-footer">
           <div class="stage-meta">
             <span id="fileNameLabel">Sample_Scene</span>
@@ -1074,6 +1216,40 @@
         </nav>
       </div>
     </main>
+  </div>
+
+  <!-- Batch Editing & Multi-Export Modal -->
+  <div class="modal-backdrop" id="batchModal">
+    <div class="batch-modal">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div>
+          <h3 style="font-size:15px; font-weight:700;">Batch Photo Editor</h3>
+          <div style="font-size:11.5px; color:var(--text-muted);" id="batchSubtitle">Load 10, 20, or more photos and export all at full resolution.</div>
+        </div>
+        <button class="icon-btn" id="closeBatchBtn" title="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" id="batchAddBtn" style="flex:1;">+ Add Photos</button>
+        <button class="btn" id="batchApplyAllBtn" style="flex:1.2; border-color:rgba(245,158,11,0.45); color:#fbbf24;">Apply Look to All</button>
+      </div>
+
+      <div class="batch-list" id="batchList"></div>
+
+      <div class="batch-progress-track" id="batchProgressTrack">
+        <div class="batch-progress-fill" id="batchProgressFill"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <button class="btn btn-ghost" id="batchClearBtn" style="color:var(--text-dim);">Clear</button>
+        <div style="display:flex; gap:8px;">
+          <button class="btn" id="batchCancelExportBtn" style="display:none;">Cancel</button>
+          <button class="btn btn-primary" id="batchExportAllBtn">Export All</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Save Preset Modal -->
@@ -1241,6 +1417,12 @@
       let history = [];
       let historyIndex = -1;
 
+      // Batch Queue State
+      let batchItems = [];
+      let activeBatchIndex = -1;
+      let batchRunning = false;
+      let batchCancelRequested = false;
+
       // DOM
       const appEl = document.getElementById("app");
       const previewCanvas = document.getElementById("previewCanvas");
@@ -1258,6 +1440,20 @@
 
       const fileInput = document.getElementById("fileInput");
       const openBtn = document.getElementById("openBtn");
+      const batchBtn = document.getElementById("batchBtn");
+      const batchCountBadge = document.getElementById("batchCountBadge");
+      const batchStrip = document.getElementById("batchStrip");
+      const batchModal = document.getElementById("batchModal");
+      const batchSubtitle = document.getElementById("batchSubtitle");
+      const closeBatchBtn = document.getElementById("closeBatchBtn");
+      const batchAddBtn = document.getElementById("batchAddBtn");
+      const batchApplyAllBtn = document.getElementById("batchApplyAllBtn");
+      const batchList = document.getElementById("batchList");
+      const batchProgressTrack = document.getElementById("batchProgressTrack");
+      const batchProgressFill = document.getElementById("batchProgressFill");
+      const batchClearBtn = document.getElementById("batchClearBtn");
+      const batchCancelExportBtn = document.getElementById("batchCancelExportBtn");
+      const batchExportAllBtn = document.getElementById("batchExportAllBtn");
       const autoBtn = document.getElementById("autoBtn");
       const undoBtn = document.getElementById("undoBtn");
       const redoBtn = document.getElementById("redoBtn");
@@ -2192,10 +2388,275 @@
         setTimeout(() => presetNameInput.focus(), 60);
       }
 
+      // ===== Batch Photo Editing Logic =====
+      function saveCurrentEditsToBatchItem() {
+        if (activeBatchIndex < 0 || !batchItems[activeBatchIndex]) return;
+        const item = batchItems[activeBatchIndex];
+        item.params = { ...currentParams };
+        item.base = { ...basePresetParams };
+        item.presetId = currentPresetId;
+        item.strength = presetStrength;
+        item.frame = currentFrame;
+      }
+
+      function selectBatchItem(idx) {
+        if (idx < 0 || idx >= batchItems.length) return;
+        saveCurrentEditsToBatchItem();
+        activeBatchIndex = idx;
+        const item = batchItems[idx];
+        currentParams = { ...item.params };
+        basePresetParams = { ...item.base };
+        currentPresetId = item.presetId;
+        presetStrength = item.strength;
+        currentFrame = item.frame || "none";
+        const activePreset = getAllPresets().find((p) => p.id === currentPresetId);
+        presetStatusLabel.textContent = activePreset ? activePreset.name : "Custom";
+        loadImageObject(item.img, item.name);
+        updateFrameUI();
+        syncAllUI();
+        updateBatchUI();
+      }
+
+      function handleFiles(fileList) {
+        const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith("image/"));
+        if (!files.length) { showToast("Choose JPG, PNG, or WebP image(s)."); return; }
+
+        if (files.length === 1 && batchItems.length === 0) {
+          handleFile(files[0]);
+          return;
+        }
+
+        // Preserve current edits first
+        saveCurrentEditsToBatchItem();
+
+        const startIdx = batchItems.length;
+        let loadedCount = 0;
+        const baseLook = {
+          params: { ...currentParams },
+          base: { ...basePresetParams },
+          presetId: currentPresetId,
+          strength: presetStrength,
+          frame: currentFrame
+        };
+
+        files.forEach((file) => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              // Build tiny dataURL thumbnail for fast batch list UI
+              const tc = document.createElement("canvas");
+              tc.width = 96; tc.height = 96;
+              const tctx = tc.getContext("2d");
+              const iw = img.naturalWidth, ih = img.naturalHeight;
+              const side = Math.min(iw, ih);
+              tctx.drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, 96, 96);
+
+              batchItems.push({
+                id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                name: file.name,
+                width: iw,
+                height: ih,
+                img,
+                thumbUrl: tc.toDataURL("image/jpeg", 0.72),
+                params: { ...baseLook.params },
+                base: { ...baseLook.base },
+                presetId: baseLook.presetId,
+                strength: baseLook.strength,
+                frame: baseLook.frame,
+                status: "ready"
+              });
+
+              loadedCount++;
+              if (loadedCount === 1 && startIdx === 0) {
+                activeBatchIndex = -1;
+                selectBatchItem(0);
+              } else {
+                updateBatchUI();
+              }
+              if (loadedCount === files.length) {
+                showToast(`Added ${files.length} photo(s) to Batch`);
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function applyCurrentLookToAll() {
+        if (!batchItems.length) { showToast("Add photos to Batch first."); return; }
+        saveCurrentEditsToBatchItem();
+        for (const item of batchItems) {
+          item.params = { ...currentParams };
+          item.base = { ...basePresetParams };
+          item.presetId = currentPresetId;
+          item.strength = presetStrength;
+          item.frame = currentFrame;
+          item.status = "ready";
+        }
+        updateBatchUI();
+        haptic();
+        const presetName = (getAllPresets().find((p) => p.id === currentPresetId) || {}).name || "Current Look";
+        showToast(`Applied "${presetName}" to all ${batchItems.length} photos`);
+      }
+
+      function updateBatchUI() {
+        const count = batchItems.length;
+        batchCountBadge.textContent = count;
+        batchCountBadge.classList.toggle("show", count > 0);
+        batchStrip.classList.toggle("show", count > 1);
+        batchSubtitle.textContent = count
+          ? `${count} photo(s) in queue — click any photo to tweak individually.`
+          : "Load 10, 20, or more photos and export all at full resolution.";
+        batchExportAllBtn.disabled = count === 0 || batchRunning;
+        batchExportAllBtn.textContent = count ? `Export All (${count})` : "Export All";
+        batchApplyAllBtn.disabled = count === 0 || batchRunning;
+
+        // Horizontal quick strip under canvas
+        batchStrip.innerHTML = "";
+        batchItems.forEach((item, idx) => {
+          const el = document.createElement("div");
+          el.className = "batch-thumb-item" + (idx === activeBatchIndex ? " active" : "");
+          el.innerHTML = `<img src="${item.thumbUrl}" alt="" /><span class="batch-thumb-idx">${idx + 1}</span>`;
+          el.addEventListener("click", () => selectBatchItem(idx));
+          batchStrip.appendChild(el);
+        });
+
+        // Batch modal list
+        batchList.innerHTML = "";
+        if (!count) {
+          batchList.innerHTML = `<div style="text-align:center; padding:28px 12px; color:var(--text-dim); font-size:12px;">No photos in batch queue yet.<br/>Tap <b>+ Add Photos</b> to select 10+ photos at once.</div>`;
+          return;
+        }
+        batchItems.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "batch-row" + (idx === activeBatchIndex ? " active" : "");
+          const pName = (getAllPresets().find((p) => p.id === item.presetId) || {}).name || "Custom";
+          const statusLabel = item.status === "rendering" ? "Rendering…" : item.status === "done" ? "Done ✓" : item.status === "err" ? "Error" : "Ready";
+          row.innerHTML = `
+            <img src="${item.thumbUrl}" alt="" />
+            <div class="batch-row-info">
+              <div class="batch-row-name">${item.name}</div>
+              <div class="batch-row-meta">${item.width}×${item.height} · ${pName}</div>
+            </div>
+            <span class="batch-status ${item.status}">${statusLabel}</span>
+            <button type="button" class="preset-del" title="Remove">×</button>
+          `;
+          row.addEventListener("click", () => {
+            selectBatchItem(idx);
+            batchModal.classList.remove("show");
+          });
+          row.querySelector(".preset-del").addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (batchRunning) return;
+            batchItems.splice(idx, 1);
+            if (activeBatchIndex >= batchItems.length) activeBatchIndex = batchItems.length - 1;
+            updateBatchUI();
+            if (activeBatchIndex >= 0) selectBatchItem(activeBatchIndex);
+          });
+          batchList.appendChild(row);
+        });
+      }
+
+      function renderItemToBlob(item) {
+        return new Promise((resolve) => {
+          const baseC = document.createElement("canvas");
+          baseC.width = item.width; baseC.height = item.height;
+          const bCtx = baseC.getContext("2d", { willReadFrequently: true });
+          bCtx.drawImage(item.img, 0, 0, item.width, item.height);
+          const srcData = bCtx.getImageData(0, 0, item.width, item.height);
+          const dstData = bCtx.createImageData(item.width, item.height);
+          applyChromaGrade(srcData, dstData, item.params);
+          bCtx.putImageData(dstData, 0, 0);
+
+          let outCanvas = baseC;
+          if (item.frame && item.frame !== "none") {
+            const pad = Math.round(Math.min(item.width, item.height) * 0.045);
+            const bottomPad = item.frame === "polaroid" ? Math.round(pad * 2.8) : pad;
+            outCanvas = document.createElement("canvas");
+            outCanvas.width = item.width + pad * 2;
+            outCanvas.height = item.height + pad + bottomPad;
+            const oCtx = outCanvas.getContext("2d");
+            oCtx.fillStyle = item.frame === "black" ? "#050507" : "#f8f7f4";
+            oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+            oCtx.drawImage(baseC, pad, pad);
+          }
+
+          const extMap = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+          const mime = exportFormat.value;
+          const quality = Number(exportQuality.value) / 100;
+          const ext = extMap[mime] || "jpg";
+          const baseName = item.name.replace(/\.[^.]+$/, "");
+          const pName = ((getAllPresets().find((p) => p.id === item.presetId) || {}).name || "Edit").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_&-]/g, "");
+          const filename = `${baseName}_Chroma_${pName}.${ext}`;
+          outCanvas.toBlob((blob) => resolve({ blob, filename }), mime, mime === "image/png" ? undefined : quality);
+        });
+      }
+
+      async function exportBatchAll() {
+        if (!batchItems.length || batchRunning) return;
+        saveCurrentEditsToBatchItem();
+        batchRunning = true;
+        batchCancelRequested = false;
+        batchProgressTrack.classList.add("show");
+        batchProgressFill.style.width = "0%";
+        batchCancelExportBtn.style.display = "inline-flex";
+        batchExportAllBtn.disabled = true;
+        batchApplyAllBtn.disabled = true;
+
+        let done = 0;
+        for (let i = 0; i < batchItems.length; i++) {
+          if (batchCancelRequested) break;
+          const item = batchItems[i];
+          item.status = "rendering";
+          updateBatchUI();
+          await new Promise((r) => setTimeout(r, 25));
+
+          try {
+            const { blob, filename } = await renderItemToBlob(item);
+            if (!blob) throw new Error("Blob failed");
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = filename;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+            item.status = "done";
+            done++;
+          } catch {
+            item.status = "err";
+          }
+
+          batchProgressFill.style.width = `${Math.round(((i + 1) / batchItems.length) * 100)}%`;
+          updateBatchUI();
+          await new Promise((r) => setTimeout(r, 280));
+        }
+
+        batchRunning = false;
+        batchCancelExportBtn.style.display = "none";
+        updateBatchUI();
+        showToast(batchCancelRequested ? `Stopped (${done} exported)` : `Exported ${done} photo(s)!`);
+      }
+
       // ===== Event Wiring =====
       openBtn.addEventListener("click", () => fileInput.click());
+      batchBtn.addEventListener("click", () => { saveCurrentEditsToBatchItem(); updateBatchUI(); batchModal.classList.add("show"); });
+      closeBatchBtn.addEventListener("click", () => batchModal.classList.remove("show"));
+      batchModal.addEventListener("click", (e) => { if (e.target === batchModal && !batchRunning) batchModal.classList.remove("show"); });
+      batchAddBtn.addEventListener("click", () => fileInput.click());
+      batchApplyAllBtn.addEventListener("click", applyCurrentLookToAll);
+      batchExportAllBtn.addEventListener("click", exportBatchAll);
+      batchCancelExportBtn.addEventListener("click", () => { batchCancelRequested = true; });
+      batchClearBtn.addEventListener("click", () => {
+        if (batchRunning) return;
+        batchItems = [];
+        activeBatchIndex = -1;
+        batchProgressTrack.classList.remove("show");
+        updateBatchUI();
+      });
+
       fileInput.addEventListener("change", (e) => {
-        if (e.target.files?.[0]) handleFile(e.target.files[0]);
+        if (e.target.files?.length) handleFiles(e.target.files);
         e.target.value = "";
       });
       autoBtn.addEventListener("click", runAutoEnhance);
@@ -2293,7 +2754,7 @@
       stage.addEventListener("dragleave", () => { dragDepth = Math.max(0, dragDepth - 1); if (!dragDepth) dropOverlay.classList.remove("show"); });
       stage.addEventListener("drop", (e) => {
         e.preventDefault(); dragDepth = 0; dropOverlay.classList.remove("show");
-        if (e.dataTransfer?.files?.[0]) handleFile(e.dataTransfer.files[0]);
+        if (e.dataTransfer?.files?.length) handleFiles(e.dataTransfer.files);
       });
       window.addEventListener("paste", (e) => {
         for (const item of e.clipboardData?.items || []) {
@@ -2316,6 +2777,7 @@
         else if (e.key.toLowerCase() === "a") { runAutoEnhance(); }
         else if (e.key.toLowerCase() === "r") { applyPreset(BUILTIN_PRESETS[0], false); showToast("Reset to Original"); }
         else if (e.key.toLowerCase() === "o") { fileInput.click(); }
+        else if (e.key.toLowerCase() === "b") { batchBtn.click(); }
         else if (e.key.toLowerCase() === "e") { exportFullResolution(); }
       });
       window.addEventListener("keyup", (e) => { if (e.code === "Space") endBefore(); });
