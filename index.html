@@ -1377,6 +1377,10 @@
             <svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
             <span>FX</span>
           </button>
+          <button class="dock-tab" data-tab="pro">
+            <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.2"/></svg>
+            <span>Pro</span>
+          </button>
           <button class="dock-tab" data-tab="export">
             <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
             <span>Frame</span>
@@ -1443,6 +1447,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="./chroma-plus.js"></script>
+  <script src="./chroma-fase2.js"></script>
   <script>
     (() => {
       const STORAGE_KEY = "chroma_local_custom_presets_v1";
@@ -2410,6 +2415,14 @@
           return;
         }
 
+        if (mobileTab === "pro") {
+          const wrap = document.createElement("div");
+          wrap.style.cssText = "overflow-y:auto;max-height:46vh;padding:4px 2px;";
+          buildFase2Panel(wrap);
+          mobileTray.appendChild(wrap);
+          return;
+        }
+
         if (mobileTab === "export") {
           const wrap = document.createElement("div");
           wrap.className = "mobile-export-tray";
@@ -2564,6 +2577,7 @@
         const p = holdingBefore ? DEFAULT_PARAMS : currentParams;
         const out = previewCtx.createImageData(previewSourceImageData.width, previewSourceImageData.height);
         applyChromaGrade(previewSourceImageData, out, p);
+        if (!holdingBefore) applyFase2(out, true);
         previewCtx.putImageData(out, 0, 0);
         if (CP && !holdingBefore) {
           const w = previewSourceImageData.width, h = previewSourceImageData.height;
@@ -2592,6 +2606,7 @@
         const srcCtx = srcC.getContext("2d", { willReadFrequently: true });
         srcCtx.drawImage(img, 0, 0, pw, ph);
         previewSourceImageData = srcCtx.getImageData(0, 0, pw, ph);
+        resetBrushMask(pw, ph);
 
         previewCanvas.width = pw; previewCanvas.height = ph;
         originalCanvas.width = pw; originalCanvas.height = ph;
@@ -2776,6 +2791,7 @@
           const srcData = bCtx.getImageData(0, 0, ew, eh);
           const dstData = bCtx.createImageData(ew, eh);
           applyChromaGrade(srcData, dstData, currentParams);
+          applyFase2(dstData, true);
           bCtx.putImageData(dstData, 0, 0);
           drawLookEffects(bCtx, ew, eh, baseLeak, baseDateStamp, presetStrength);
         } catch { releaseCanvas(baseC); return cb(null, ""); }
@@ -3137,6 +3153,7 @@
           const srcData = bCtx.getImageData(0, 0, ew, eh);
           const dstData = bCtx.createImageData(ew, eh);
           applyChromaGrade(srcData, dstData, item.params);
+          applyFase2(dstData, false);
           bCtx.putImageData(dstData, 0, 0);
           drawLookEffects(bCtx, ew, eh, item.leak || 0, Boolean(item.dateStamp), item.strength);
         } catch (e) { releaseCanvas(baseC); throw e; }
@@ -3443,8 +3460,312 @@
       window.addEventListener("resize", fitCanvasDisplay);
       window.addEventListener("orientationchange", () => setTimeout(fitCanvasDisplay, 120));
 
+      // ===== Fase 2: LUT .cube, HSL per warna, selective brush, story, kamera =====
+      const F2 = window.ChromaFase2 || null;
+      const fase2 = {
+        lut: null, lutName: "", lutStrength: 100,
+        hsl: F2 ? F2.defaultHSL() : {}, hslChannel: "blue",
+        brushOn: false, brushErase: false, brushSize: 60,
+        brushAdj: { exposure: 40, saturation: 0, contrast: 0 },
+        mask: null, maskW: 0, maskH: 0,
+        storyTpl: "cream", storyCaption: ""
+      };
+      function resetBrushMask(w, h) {
+        fase2.maskW = w; fase2.maskH = h;
+        fase2.mask = new Uint8ClampedArray(w * h);
+      }
+      function scaledMask(w, h) {
+        if (!fase2.mask || (fase2.maskW === w && fase2.maskH === h)) return fase2.mask;
+        const src = document.createElement("canvas");
+        src.width = fase2.maskW; src.height = fase2.maskH;
+        const sctx = src.getContext("2d");
+        const id = sctx.createImageData(fase2.maskW, fase2.maskH);
+        for (let i = 0, p = 0; i < id.data.length; i += 4, p++) {
+          id.data[i] = id.data[i + 1] = id.data[i + 2] = fase2.mask[p]; id.data[i + 3] = 255;
+        }
+        sctx.putImageData(id, 0, 0);
+        const dst = document.createElement("canvas");
+        dst.width = w; dst.height = h;
+        const dctx = dst.getContext("2d", { willReadFrequently: true });
+        dctx.drawImage(src, 0, 0, w, h);
+        const dd = dctx.getImageData(0, 0, w, h).data;
+        const out = new Uint8ClampedArray(w * h);
+        for (let i = 0, p = 0; i < dd.length; i += 4, p++) out[p] = dd[i];
+        releaseCanvas(src); releaseCanvas(dst);
+        return out;
+      }
+      function applyFase2(dstData, withBrush) {
+        if (!F2) return;
+        try {
+          if (fase2.lut) F2.applyLUTToImageData(fase2.lut, dstData, fase2.lutStrength);
+          F2.applyHSLToImageData(fase2.hsl, dstData);
+          if (withBrush && fase2.mask) {
+            F2.applyBrushToImageData(dstData, scaledMask(dstData.width, dstData.height), fase2.brushAdj);
+          }
+        } catch (e) { /* fase2 tidak boleh menjatuhkan render utama */ }
+      }
+      function f2Slider(label, min, max, value, onInput) {
+        const row = document.createElement("div"); row.className = "slider-row";
+        const top = document.createElement("div"); top.className = "slider-top";
+        const lbl = document.createElement("span"); lbl.className = "slider-label"; lbl.textContent = label;
+        const val = document.createElement("span"); val.className = "slider-val"; val.textContent = value;
+        top.append(lbl, val);
+        const s = document.createElement("input");
+        s.type = "range"; s.min = min; s.max = max; s.step = 1; s.value = value;
+        s.addEventListener("input", () => { val.textContent = s.value; onInput(Number(s.value)); scheduleRender(); });
+        s.addEventListener("change", pushHistory);
+        row.append(top, s);
+        return row;
+      }
+      function f2Group(title) {
+        const box = document.createElement("div"); box.className = "control-group";
+        const header = document.createElement("button");
+        header.type = "button"; header.className = "group-toggle";
+        header.innerHTML = `<span>${title}</span><span class="group-chevron">▼</span>`;
+        header.addEventListener("click", () => box.classList.toggle("collapsed"));
+        const body = document.createElement("div"); body.className = "group-body";
+        box.append(header, body);
+        return { box, body };
+      }
+      function buildFase2Panel(container) {
+        if (!F2) return;
+        // LUT
+        const lutG = f2Group("LUT .cube");
+        const lutInfo = document.createElement("div");
+        lutInfo.style.cssText = "font-size:11px;color:var(--text-muted);padding:2px 0 6px;";
+        lutInfo.textContent = fase2.lut ? `${fase2.lutName} (${fase2.lut.size}³)` : "Belum ada LUT. Import file .cube 3D.";
+        const lutInput = document.createElement("input");
+        lutInput.type = "file"; lutInput.accept = ".cube,text/plain"; lutInput.hidden = true;
+        lutInput.addEventListener("change", () => {
+          const file = lutInput.files && lutInput.files[0]; if (!file) return;
+          file.text().then((txt) => {
+            try {
+              fase2.lut = F2.parseCube(txt);
+              fase2.lutName = fase2.lut.title || file.name;
+              lutInfo.textContent = `${fase2.lutName} (${fase2.lut.size}³)`;
+              showToast(`LUT loaded: ${fase2.lutName}`);
+              scheduleRender(); pushHistory();
+            } catch (err) { showToast(err.message || "LUT tidak valid"); }
+          }).catch(() => showToast("Gagal membaca file LUT"));
+          lutInput.value = "";
+        });
+        const lutRow = document.createElement("div");
+        lutRow.style.cssText = "display:flex;gap:8px;";
+        const lutBtn = document.createElement("button"); lutBtn.className = "btn"; lutBtn.style.flex = "1";
+        lutBtn.textContent = "Import .cube";
+        lutBtn.addEventListener("click", () => lutInput.click());
+        const lutClear = document.createElement("button"); lutClear.className = "btn";
+        lutClear.textContent = "Hapus";
+        lutClear.addEventListener("click", () => {
+          fase2.lut = null; fase2.lutName = "";
+          lutInfo.textContent = "Belum ada LUT. Import file .cube 3D.";
+          scheduleRender(); pushHistory();
+        });
+        lutRow.append(lutBtn, lutClear);
+        lutG.body.append(lutInfo, lutRow, lutInput,
+          f2Slider("LUT Strength", 0, 100, fase2.lutStrength, (v) => { fase2.lutStrength = v; }));
+        container.append(lutG.box);
+
+        // HSL per warna
+        const hslG = f2Group("HSL per Warna");
+        const chips = document.createElement("div"); chips.className = "tool-chips";
+        const hslSliders = document.createElement("div");
+        const renderHslSliders = () => {
+          hslSliders.innerHTML = "";
+          const ch = fase2.hslChannel;
+          hslSliders.append(
+            f2Slider("Hue", -100, 100, fase2.hsl[ch].hue, (v) => { fase2.hsl[ch].hue = v; }),
+            f2Slider("Saturation", -100, 100, fase2.hsl[ch].sat, (v) => { fase2.hsl[ch].sat = v; }),
+            f2Slider("Luminance", -100, 100, fase2.hsl[ch].lum, (v) => { fase2.hsl[ch].lum = v; }));
+        };
+        for (const c of F2.HSL_CHANNELS) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "tool-chip" + (c.id === fase2.hslChannel ? " active" : "");
+          chip.textContent = c.label;
+          chip.addEventListener("click", () => {
+            fase2.hslChannel = c.id;
+            chips.querySelectorAll(".tool-chip").forEach((el) => el.classList.toggle("active", el === chip));
+            renderHslSliders();
+          });
+          chips.appendChild(chip);
+        }
+        const hslReset = document.createElement("button"); hslReset.className = "btn btn-ghost";
+        hslReset.textContent = "Reset HSL";
+        hslReset.addEventListener("click", () => { fase2.hsl = F2.defaultHSL(); renderHslSliders(); scheduleRender(); });
+        renderHslSliders();
+        hslG.body.append(chips, hslSliders, hslReset);
+        container.append(hslG.box);
+
+        // Selective brush
+        const brG = f2Group("Selective Brush");
+        const brRow = document.createElement("div");
+        brRow.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;";
+        const brToggle = document.createElement("button"); brToggle.className = "btn"; brToggle.style.flex = "1";
+        const syncBrushBtn = () => { brToggle.textContent = fase2.brushOn ? "Brush: ON (lukis di foto)" : "Brush: OFF"; };
+        syncBrushBtn();
+        brToggle.addEventListener("click", () => { fase2.brushOn = !fase2.brushOn; syncBrushBtn(); haptic(); });
+        const brErase = document.createElement("button"); brErase.className = "btn";
+        brErase.textContent = "Erase";
+        brErase.addEventListener("click", () => {
+          fase2.brushErase = !fase2.brushErase;
+          brErase.textContent = fase2.brushErase ? "Erase: ON" : "Erase";
+        });
+        const brClear = document.createElement("button"); brClear.className = "btn";
+        brClear.textContent = "Clear";
+        brClear.addEventListener("click", () => {
+          if (fase2.mask) fase2.mask.fill(0);
+          scheduleRender();
+        });
+        brRow.append(brToggle, brErase, brClear);
+        brG.body.append(brRow,
+          f2Slider("Brush Size", 10, 220, fase2.brushSize, (v) => { fase2.brushSize = v; }),
+          f2Slider("Exposure", -100, 100, fase2.brushAdj.exposure, (v) => { fase2.brushAdj.exposure = v; }),
+          f2Slider("Saturation", -100, 100, fase2.brushAdj.saturation, (v) => { fase2.brushAdj.saturation = v; }),
+          f2Slider("Contrast", -100, 100, fase2.brushAdj.contrast, (v) => { fase2.brushAdj.contrast = v; }));
+        container.append(brG.box);
+
+        // Story template + kamera
+        const stG = f2Group("Story & Kamera");
+        const tplSel = document.createElement("select"); tplSel.className = "select";
+        tplSel.setAttribute("aria-label", "Story template");
+        for (const t of F2.STORY_TEMPLATES) {
+          const opt = document.createElement("option");
+          opt.value = t.id; opt.textContent = `Story: ${t.label}`;
+          if (t.id === fase2.storyTpl) opt.selected = true;
+          tplSel.appendChild(opt);
+        }
+        tplSel.addEventListener("change", () => { fase2.storyTpl = tplSel.value; });
+        const capInput = document.createElement("input");
+        capInput.type = "text"; capInput.className = "text-input";
+        capInput.placeholder = "Caption story (opsional)"; capInput.maxLength = 60;
+        capInput.value = fase2.storyCaption;
+        capInput.addEventListener("input", () => { fase2.storyCaption = capInput.value; });
+        const stRow = document.createElement("div");
+        stRow.style.cssText = "display:flex;gap:8px;";
+        const storyBtn = document.createElement("button"); storyBtn.className = "btn btn-primary"; storyBtn.style.flex = "1";
+        storyBtn.textContent = "Export Story 9:16";
+        storyBtn.addEventListener("click", exportStory);
+        const camBtn = document.createElement("button"); camBtn.className = "btn"; camBtn.style.flex = "1";
+        camBtn.textContent = "Kamera Live";
+        camBtn.addEventListener("click", openCamera);
+        stRow.append(storyBtn, camBtn);
+        stG.body.append(tplSel, capInput, stRow);
+        container.append(stG.box);
+      }
+      function exportStory() {
+        if (!originalImage) { showToast("Buka foto dulu."); return; }
+        renderFullCanvasToBlob((blob) => {
+          if (!blob) { showToast("Export story gagal."); return; }
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas");
+            c.width = 1080; c.height = 1920;
+            F2.drawStory(c.getContext("2d"), img, fase2.storyTpl, fase2.storyCaption);
+            URL.revokeObjectURL(url);
+            c.toBlob((sb) => {
+              releaseCanvas(c);
+              if (!sb) { showToast("Export story gagal."); return; }
+              const u = URL.createObjectURL(sb);
+              const a = document.createElement("a");
+              a.href = u; a.download = `${originalFileName}_Chroma_Story.jpg`;
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(() => URL.revokeObjectURL(u), 1000);
+              showToast("Story saved 1080×1920");
+            }, "image/jpeg", 0.92);
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); showToast("Export story gagal."); };
+          img.src = url;
+        });
+      }
+      // Kamera live (getUserMedia) — capture masuk pipeline edit yang sama
+      let camStream = null, camFacing = "environment";
+      function closeCamera(overlay) {
+        if (camStream) { camStream.getTracks().forEach((t) => t.stop()); camStream = null; }
+        if (overlay) overlay.remove();
+      }
+      async function openCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast("Kamera tidak didukung browser ini."); return;
+        }
+        const overlay = document.createElement("div");
+        overlay.style.cssText = "position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;";
+        const video = document.createElement("video");
+        video.autoplay = true; video.playsInline = true; video.muted = true;
+        video.style.cssText = "flex:1;width:100%;object-fit:cover;min-height:0;";
+        const bar = document.createElement("div");
+        bar.style.cssText = "display:flex;gap:12px;justify-content:center;padding:16px;background:#111;";
+        const snap = document.createElement("button"); snap.className = "btn btn-primary";
+        snap.textContent = "Ambil Foto";
+        const flip = document.createElement("button"); flip.className = "btn"; flip.textContent = "Flip";
+        const close = document.createElement("button"); close.className = "btn"; close.textContent = "Tutup";
+        bar.append(close, snap, flip);
+        overlay.append(video, bar);
+        document.body.appendChild(overlay);
+        const start = async () => {
+          try {
+            if (camStream) camStream.getTracks().forEach((t) => t.stop());
+            camStream = await navigator.mediaDevices.getUserMedia(F2.cameraConstraints(camFacing));
+            video.srcObject = camStream;
+          } catch (e) {
+            showToast("Izin kamera ditolak / tidak tersedia.");
+            closeCamera(overlay);
+          }
+        };
+        flip.addEventListener("click", () => {
+          camFacing = camFacing === "environment" ? "user" : "environment"; start();
+        });
+        close.addEventListener("click", () => closeCamera(overlay));
+        snap.addEventListener("click", () => {
+          if (!video.videoWidth) return;
+          const size = F2.captureSize(video.videoWidth, video.videoHeight);
+          const c = document.createElement("canvas");
+          c.width = size.w; c.height = size.h;
+          const ctx = c.getContext("2d");
+          if (camFacing === "user") { ctx.translate(size.w, 0); ctx.scale(-1, 1); }
+          ctx.drawImage(video, 0, 0, size.w, size.h);
+          closeCamera(overlay);
+          c.toBlob((blob) => {
+            releaseCanvas(c);
+            if (!blob) { showToast("Capture gagal."); return; }
+            handleFile(new File([blob], `Chroma_Camera_${Date.now()}.jpg`, { type: "image/jpeg" }));
+          }, "image/jpeg", 0.95);
+        });
+        start();
+      }
+      // Lukis mask brush di preview (capture phase supaya tidak bentrok hold-before)
+      let brushPainting = false;
+      function brushStampAt(e) {
+        if (!fase2.mask || !previewCanvas.width) return;
+        const rect = previewCanvas.getBoundingClientRect();
+        if (!rect.width) return;
+        const x = (e.clientX - rect.left) / rect.width * fase2.maskW;
+        const y = (e.clientY - rect.top) / rect.height * fase2.maskH;
+        const r = fase2.brushSize / rect.width * fase2.maskW / 2;
+        F2.stampMask(fase2.mask, fase2.maskW, fase2.maskH, x, y, r, 50, fase2.brushErase);
+        scheduleRender();
+      }
+      previewCanvas.addEventListener("pointerdown", (e) => {
+        if (!fase2.brushOn || !F2) return;
+        e.preventDefault(); e.stopPropagation();
+        brushPainting = true;
+        try { previewCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+        brushStampAt(e);
+      }, true);
+      previewCanvas.addEventListener("pointermove", (e) => {
+        if (!brushPainting) return;
+        e.preventDefault(); e.stopPropagation();
+        brushStampAt(e);
+      }, true);
+      window.addEventListener("pointerup", () => {
+        if (brushPainting) { brushPainting = false; pushHistory(); }
+      });
+
+
       // Initialize
       buildDesktopControls();
+      buildFase2Panel(controlsContainer);
       renderPresetGrids();
       renderFrameButtons(frameRowDesktop);
       syncAllUI();
