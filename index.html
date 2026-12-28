@@ -2698,35 +2698,73 @@
         if (dateStamp && (strength == null || strength > 0)) CP.drawDateStamp(ctx, w, h);
       }
 
-      // ===== For This Photo (heuristik histogram lokal) =====
+      // ===== For This Photo (analisis statistik lokal tanpa upload / tanpa token) =====
       function photoStats() {
         if (!previewSourceImageData) return null;
         const d = previewSourceImageData.data;
-        let sum = 0, sumSq = 0, satSum = 0, count = 0;
+        let sum = 0, sumSq = 0, satSum = 0, warmSum = 0;
+        let skin = 0, dark = 0, bright = 0, green = 0, blue = 0, count = 0;
         for (let i = 0; i < d.length; i += 48) {
-          const luma = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+          const sat = mx - mn;
           sum += luma; sumSq += luma * luma;
-          satSum += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+          satSum += sat;
+          warmSum += (r - b);
+          if (luma < 48) dark++;
+          else if (luma > 215) bright++;
+          // Simple skin-tone detector (RGB rule)
+          if (r > 95 && g > 40 && b > 20 && r > g && r > b && (r - g) > 12 && (mx - mn) > 15) skin++;
+          // Nature greens & sky/water blues
+          if (g > r + 14 && g > b + 8 && g > 55) green++;
+          if (b > r + 18 && b >= g - 4 && b > 60) blue++;
           count++;
         }
         if (!count) return null;
         const mean = sum / count;
-        return { brightness: mean, contrast: Math.sqrt(Math.max(0, sumSq / count - mean * mean)), saturation: satSum / count };
+        return {
+          brightness: mean,
+          contrast: Math.sqrt(Math.max(0, sumSq / count - mean * mean)),
+          saturation: satSum / count,
+          warmth: Math.max(-100, Math.min(100, (warmSum / count) * 0.75)),
+          skinRatio: skin / count,
+          darkRatio: dark / count,
+          brightRatio: bright / count,
+          greenRatio: green / count,
+          blueRatio: blue / count
+        };
       }
       function renderSuggestions(container, silent) {
         if (!container) return;
         const stats = photoStats();
         if (!stats || !CP) { if (!silent) showToast("Open a photo first."); return; }
+        const suggestions = CP.suggestLooks(stats);
         container.innerHTML = "";
-        for (const sug of CP.suggestLooks(stats)) {
+        if (suggestions.length && suggestions[0].scene) {
+          const badge = document.createElement("span");
+          badge.style.cssText = "width:100%; font-size:10px; font-weight:700; letter-spacing:0.05em; text-transform:uppercase; color:var(--teal); margin-bottom:2px;";
+          badge.textContent = `Detected: ${suggestions[0].scene}`;
+          container.appendChild(badge);
+        }
+        for (const sug of suggestions) {
           const preset = getAllPresets().find((p) => p.id === sug.id);
           if (!preset) continue;
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = "suggest-chip";
-          chip.textContent = preset.name;
-          chip.addEventListener("click", () => applyPreset(preset, false));
+          const pct = sug.strength || 85;
+          chip.textContent = `${preset.name} · ${pct}%`;
+          chip.title = sug.reason || "";
+          chip.addEventListener("click", () => {
+            presetStrength = pct;
+            applyPreset(preset, true);
+            showToast(sug.reason ? `${preset.name}: ${sug.reason}` : `${preset.name} applied`);
+          });
           container.appendChild(chip);
+        }
+        if (!silent && suggestions[0] && suggestions[0].reason) {
+          showToast(`${suggestions[0].scene}: ${suggestions[0].reason}`);
         }
       }
 

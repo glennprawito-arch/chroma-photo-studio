@@ -63,21 +63,102 @@
       edit:obj.edit?sanitizeParams(obj.edit):null };
   }
 
-  // 3. For This Photo: heuristik statistik gambar -> saran look (lokal, tanpa AI)
+  // 3. For This Photo v2: heuristik lokal kaya (exposure, kontras, saturasi, warmth, skin, sky/nature, low/high-key)
+  var SMART_POOL = [
+    { id:'hasselblad-hncs', name:'Hasselblad HNCS' },
+    { id:'leica-classic', name:'Leica Classic' },
+    { id:'leica-monochrom', name:'Leica Mono' },
+    { id:'kodak-portra-400', name:'Portra 400' },
+    { id:'kodak-gold-200', name:'Gold 200' },
+    { id:'cinestill-800t', name:'CineStill 800T' },
+    { id:'fuji-velvia-50', name:'Velvia 50' },
+    { id:'fuji-classic', name:'Classic Chrome' },
+    { id:'teal-orange', name:'Teal & Orange' },
+    { id:'clean-cream', name:'Clean Cream' },
+    { id:'vsco-a6', name:'VSCO A6' },
+    { id:'disposable-98', name:'Disposable 98' },
+    { id:'ccd-night', name:'CCD Night' },
+    { id:'golden-hour', name:'Golden Hour' },
+    { id:'soft-fade', name:'Soft Fade' },
+    { id:'warm-portrait', name:'Warm Portrait' },
+    { id:'mono-grain', name:'Mono Grain' }
+  ];
   function suggestLooks(stats){
     stats = stats || {};
-    var b = clamp(stats.brightness,0,255), c = clamp(stats.contrast,0,128), s = clamp(stats.saturation,0,255);
-    var scored = LOOKS.map(function(l){
+    var b = clamp(stats.brightness, 0, 255, 128);
+    var c = clamp(stats.contrast, 0, 128, 45);
+    var s = clamp(stats.saturation, 0, 255, 65);
+    var warmth = clamp(stats.warmth, -100, 100, 0);
+    var skin = clamp(stats.skinRatio, 0, 1, 0);
+    var dark = clamp(stats.darkRatio, 0, 1, 0);
+    var bright = clamp(stats.brightRatio, 0, 1, 0);
+    var green = clamp(stats.greenRatio, 0, 1, 0);
+    var blue = clamp(stats.blueRatio, 0, 1, 0);
+
+    var scene = 'Balanced';
+    if (b < 88 || dark > 0.42) scene = 'Night / Low-Light';
+    else if (skin > 0.14) scene = 'Portrait';
+    else if (b > 172 || bright > 0.32) scene = 'Bright / Airy';
+    else if (green > 0.18 || blue > 0.22) scene = 'Outdoor / Travel';
+    else if (c < 34) scene = 'Flat / Hazy';
+    else if (s > 115) scene = 'Vivid / Color';
+
+    var scored = SMART_POOL.map(function(item){
       var score = 0;
-      if (b < 90 && (l.id==='ccd-night' || l.id==='disposable-98')) score += 3;      // gelap -> flash/CCD
-      if (b > 170 && l.id==='soft-fade') score += 2;                                   // terang -> fade lembut
-      if (s < 60 && l.id==='golden-hour') score += 2;                                  // pucat -> hangatkan
-      if (s > 140 && l.id==='soft-fade') score += 2;                                   // jenuh -> tenangkan
-      if (c < 35 && l.id==='mono-grain') score += 1;
-      if (l.id==='warm-portrait') score += 1;                                          // aman untuk orang
-      return { id:l.id, name:l.name, score:score };
+      var strength = 85;
+      var reason = 'Balanced tone & clean contrast';
+
+      if (item.id === 'cinestill-800t') {
+        if (b < 90 || dark > 0.4) { score += 5; strength = 88; reason = 'Low-light — cinematic tungsten night tone'; }
+        if (blue > 0.18 && b < 120) { score += 2; reason = 'Cool shadows — neon night vibe'; }
+      } else if (item.id === 'ccd-night') {
+        if (b < 92) { score += 4; strength = 82; reason = 'Dark scene — punchy CCD flash look'; }
+      } else if (item.id === 'disposable-98') {
+        if (b < 95 || dark > 0.35) { score += 3.5; strength = 80; reason = 'Low-light — nostalgic film grain & leak'; }
+      } else if (item.id === 'kodak-portra-400') {
+        if (skin > 0.12) { score += 5.5; strength = 86; reason = 'Portrait — creamy skin & soft highlights'; }
+        else if (warmth > 8 && b > 115) { score += 2.5; strength = 80; reason = 'Warm light — flattering film roll-off'; }
+      } else if (item.id === 'warm-portrait') {
+        if (skin > 0.12) { score += 4; strength = 78; reason = 'Skin tones — gentle warm portrait glow'; }
+        else { score += 1; }
+      } else if (item.id === 'clean-cream') {
+        if (b > 165 || bright > 0.28) { score += 5; strength = 80; reason = 'Bright frame — airy editorial cream'; }
+        else if (warmth > 6 && s < 95) { score += 2; strength = 75; reason = 'Soft warm scene — clean food/product tone'; }
+      } else if (item.id === 'soft-fade') {
+        if (b > 165 || s > 130) { score += 3.8; strength = 75; reason = s > 130 ? 'High saturation — softens bold colors' : 'Bright scene — gentle matte fade'; }
+      } else if (item.id === 'vsco-a6') {
+        if (b > 145 && c > 30) { score += 3; strength = 78; reason = 'Daylight — calm analog lifestyle fade'; }
+      } else if (item.id === 'teal-orange') {
+        if (blue > 0.16 && warmth > -15) { score += 4.5; strength = 82; reason = 'Cool sky/water — classic Teal & Orange pop'; }
+        else if (c > 42 && s > 60) { score += 2.5; strength = 75; reason = 'Rich contrast — cinematic color separation'; }
+      } else if (item.id === 'fuji-classic') {
+        if (green > 0.15) { score += 4.8; strength = 88; reason = 'Nature/greens — muted editorial chrome'; }
+        else if (blue > 0.18) { score += 3; strength = 82; reason = 'Travel scene — crisp documentary blues'; }
+      } else if (item.id === 'fuji-velvia-50') {
+        if ((green > 0.16 || blue > 0.2) && s < 95) { score += 4.2; strength = 76; reason = 'Landscape — rich vibrant slide colors'; }
+      } else if (item.id === 'golden-hour') {
+        if (s < 65 && b > 95) { score += 4.5; strength = 80; reason = 'Muted tones — adds warm sunset glow'; }
+        else if (warmth < -10) { score += 3; strength = 78; reason = 'Cool cast — warms up white balance'; }
+      } else if (item.id === 'kodak-gold-200') {
+        if (warmth > 10 && b > 105 && b < 185) { score += 4; strength = 82; reason = 'Warm daylight — sunny vintage gold'; }
+      } else if (item.id === 'leica-classic') {
+        if (c < 40) { score += 4.2; strength = 85; reason = 'Flat contrast — adds punchy Leica depth'; }
+        else if (c >= 40 && s < 85) { score += 3; strength = 80; reason = 'Editorial tones — rich deep blacks'; }
+      } else if (item.id === 'hasselblad-hncs') {
+        score += 2.2;
+        strength = 80;
+        reason = 'True-to-life color & crisp dynamic range';
+        if (b >= 95 && b <= 170 && s >= 45 && s <= 115) { score += 1.8; }
+      } else if (item.id === 'leica-monochrom') {
+        if (c < 34 || (s < 32 && c > 35)) { score += 3.6; strength = 88; reason = 'Strong shape/low color — dramatic B&W'; }
+      } else if (item.id === 'mono-grain') {
+        if (c < 32) { score += 2.8; strength = 80; reason = 'Soft contrast — timeless grainy mono'; }
+      }
+
+      return { id: item.id, name: item.name, score: +score.toFixed(2), strength: strength, reason: reason, scene: scene };
     });
-    return scored.sort(function(a,b2){ return b2.score-a.score; }).slice(0,3);
+
+    return scored.sort(function(a, b2){ return b2.score - a.score; }).slice(0, 3);
   }
 
   // 5. Export preset ukuran sosmed + rename pola
