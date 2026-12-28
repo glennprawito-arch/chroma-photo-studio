@@ -98,22 +98,128 @@
     }
 
     .brand-mark {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 7px;
       flex-shrink: 0;
-      background: linear-gradient(135deg, #0d9488 0%, #f59e0b 52%, #ec4899 100%);
-      position: relative;
-      box-shadow: 0 0 14px rgba(245, 158, 11, 0.28);
+      display: block;
+      object-fit: cover;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
     }
 
-    .brand-mark::after {
-      content: "";
-      position: absolute;
-      inset: 5px;
-      border-radius: 50%;
-      border: 1.8px solid rgba(255, 255, 255, 0.9);
+    /* ===== Info / Legal Modal ===== */
+    .info-modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 84dvh;
+      background: var(--surface-solid);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
     }
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .info-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .info-brand img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.5);
+    }
+    .info-ver-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      padding: 2px 7px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+    .info-tabs {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 2px;
+      flex-shrink: 0;
+    }
+    .info-tabs::-webkit-scrollbar { display: none; }
+    .info-tab {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+    .info-tab:hover { color: var(--text); border-color: var(--border-strong); }
+    .info-tab.active {
+      background: var(--accent-soft);
+      border-color: rgba(245, 158, 11, 0.55);
+      color: #fbbf24;
+    }
+    .info-body {
+      flex: 1;
+      overflow-y: auto;
+      min-height: 160px;
+      max-height: 54dvh;
+      font-size: 12.5px;
+      line-height: 1.58;
+      color: var(--text-muted);
+      padding-right: 4px;
+    }
+    .info-body::-webkit-scrollbar { width: 5px; }
+    .info-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 3px; }
+    .info-body h4 {
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      margin: 12px 0 4px;
+    }
+    .info-body h4:first-child { margin-top: 2px; }
+    .info-body p { margin-bottom: 8px; }
+    .info-body ul { margin: 4px 0 10px 18px; }
+    .info-body li { margin-bottom: 4px; }
+    .info-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.025);
+      margin-bottom: 8px;
+    }
+    .info-ver-link {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .info-ver-link:hover { color: var(--accent); background: var(--surface-2); }
 
     .brand-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .brand-badge {
@@ -1168,9 +1274,9 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark"></div>
+        <img class="brand-mark" src="./icon.svg" alt="Chroma Photo Studio" />
         <span class="brand-name">Chroma Studio</span>
-        <span class="brand-badge">PWA</span>
+        <span class="brand-badge" id="brandVerBadge">v1.12.0</span>
       </div>
 
       <div class="top-actions">
@@ -1204,6 +1310,9 @@
         </button>
         <button class="icon-btn" id="resetBtn" title="Reset (R)">
           <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="icon-btn" id="infoBtn" title="About, FAQ &amp; Privacy">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         </button>
         <button class="btn-export-top" id="downloadBtn" title="Export (E)">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1312,6 +1421,7 @@
             <span><span class="kbd">S</span> Split</span>
             <span><span class="kbd">H</span> Histogram</span>
             <span><span class="kbd">⌘Z</span> Undo</span>
+            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.12.0 · b12</button>
           </div>
         </footer>
       </section>
@@ -1431,6 +1541,38 @@
     </div>
   </div>
 
+  <!-- Info Modal: About, FAQ, Privacy, Terms, Changelog, Shortcuts -->
+  <div class="modal-backdrop" id="infoModal">
+    <div class="info-modal">
+      <div class="info-header">
+        <div class="info-brand">
+          <img src="./icon.svg" alt="Chroma Photo Studio" />
+          <div>
+            <div style="font-size:15px; font-weight:750; letter-spacing:-0.02em; display:flex; align-items:center;">
+              Chroma Photo Studio
+              <span class="info-ver-pill" id="infoVerPill">v1.12.0 · b12</span>
+            </div>
+            <div style="font-size:11px; color:var(--text-dim);" id="infoBuildDate">Build 2026-12-29 · 100% Local &amp; Private</div>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeInfoBtn" title="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="info-tabs" id="infoTabs">
+        <button type="button" class="info-tab active" data-info-tab="about">About</button>
+        <button type="button" class="info-tab" data-info-tab="faq">FAQ</button>
+        <button type="button" class="info-tab" data-info-tab="privacy">Privacy</button>
+        <button type="button" class="info-tab" data-info-tab="terms">Terms</button>
+        <button type="button" class="info-tab" data-info-tab="changelog">Changelog</button>
+        <button type="button" class="info-tab" data-info-tab="shortcuts">Shortcuts</button>
+      </div>
+
+      <div class="info-body" id="infoBody"></div>
+    </div>
+  </div>
+
   <!-- Save Preset Modal -->
   <div class="modal-backdrop" id="saveModal">
     <div class="modal">
@@ -1450,6 +1592,13 @@
   <script src="./chroma-fase2.js"></script>
   <script>
     (() => {
+      // ===== Centralized App Version & Build (bump together with sw.js & VERSION.json) =====
+      const APP_VERSION = "1.12.0";
+      const APP_BUILD = 12;
+      const APP_BUILD_DATE = "2026-12-29";
+      const VERSION_LABEL = `v${APP_VERSION} · b${APP_BUILD}`;
+      window.CHROMA_APP_INFO = { version: APP_VERSION, build: APP_BUILD, buildDate: APP_BUILD_DATE };
+
       const STORAGE_KEY = "chroma_local_custom_presets_v1";
       const MAX_PREVIEW_DIM = 1360;
       const THUMB_WIDTH = 150;
@@ -3812,6 +3961,175 @@
       dimsLabel.textContent = "—";
       initEmptyThumbSwatches();
       pushHistory();
+
+      // ===== Info Modal (About, FAQ, Privacy, Terms, Changelog, Shortcuts) =====
+      const infoBtn = document.getElementById("infoBtn");
+      const footerVerBtn = document.getElementById("footerVerBtn");
+      const brandVerBadge = document.getElementById("brandVerBadge");
+      const infoModal = document.getElementById("infoModal");
+      const closeInfoBtn = document.getElementById("closeInfoBtn");
+      const infoTabs = document.getElementById("infoTabs");
+      const infoBody = document.getElementById("infoBody");
+      const infoVerPill = document.getElementById("infoVerPill");
+      const infoBuildDate = document.getElementById("infoBuildDate");
+
+      if (brandVerBadge) brandVerBadge.textContent = `v${APP_VERSION}`;
+      if (footerVerBtn) footerVerBtn.textContent = VERSION_LABEL;
+      if (infoVerPill) infoVerPill.textContent = VERSION_LABEL;
+      if (infoBuildDate) infoBuildDate.textContent = `Build ${APP_BUILD_DATE} · 100% Local & Private`;
+
+      const INFO_PAGES = {
+        about: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">Tentang Chroma Photo Studio</h4>
+            <p>Editor filter dan <em>color grading</em> foto modern yang berjalan <strong>100% lokal di browser</strong> Anda — tanpa login, tanpa kuota, tanpa watermark, dan tanpa mengirim foto ke server mana pun.</p>
+            <p style="margin-bottom:0;"><strong>Versi:</strong> <code>${APP_VERSION}</code> &nbsp;·&nbsp; <strong>Build:</strong> <code>#${APP_BUILD}</code> (${APP_BUILD_DATE})</p>
+          </div>
+          <h4>Fitur Utama</h4>
+          <ul>
+            <li>28+ look &amp; preset warna kurasi + import <strong>LUT 3D .cube</strong>.</li>
+            <li><strong>For This Photo</strong> lokal (deteksi kecerahan, kontras, warna kulit, alam/langit &amp; low-light — offline &amp; gratis).</li>
+            <li><strong>HSL 8-channel</strong>, Split Toning, Selective Brush, Film Grain, Halation, Vignette, &amp; Light Leak.</li>
+            <li><strong>Batch Photo Editor</strong> (10–30 foto sekaligus) + Grid 3×3 preview &amp; export ukuran sosmed (4:5, 1:1, 9:16).</li>
+            <li><strong>Story 9:16 Template</strong>, <strong>Kamera Live</strong>, &amp; <strong>Recipe Code</strong> (copy/share look).</li>
+          </ul>
+          <p style="font-size:11.5px; color:var(--text-dim);">Dibuat di ekosistem Vive Gelato · <code>chroma.vivegelato.my.id</code></p>
+        `,
+        faq: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">Apakah foto saya di-upload ke internet?</h4>
+            <p style="margin-bottom:0;"><strong>Tidak.</strong> Semua pemrosesan pixel, filter, histogram, dan export dilakukan sepenuhnya di perangkat Anda.</p>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">Apakah gratis selamanya?</h4>
+            <p style="margin-bottom:0;"><strong>Ya.</strong> Tidak ada akun, langganan, iklan, maupun watermark. Fitur <em>For This Photo</em> juga bekerja 100% offline tanpa token AI.</p>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">Bagaimana cara install sebagai aplikasi di HP?</h4>
+            <p style="margin-bottom:0;"><strong>iPhone (Safari):</strong> tekan ikon Share → <em>Add to Home Screen</em>.<br/><strong>Android (Chrome):</strong> menu ⋮ → <em>Install app</em> / <em>Add to Home screen</em>.</p>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">Bagaimana cara bagikan filter ke teman?</h4>
+            <p style="margin-bottom:0;">Gunakan tombol <strong>Copy Recipe</strong> untuk menyalin kode <code>CHROMA1.…</code>, lalu teman cukup klik <strong>Import Recipe</strong>.</p>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">Berapa foto yang bisa diedit sekaligus?</h4>
+            <p style="margin-bottom:0;">Hingga <strong>30 foto per batch</strong> (tergantung memori perangkat). Gunakan <em>Apply Look to All</em> lalu <em>Export All</em>.</p>
+          </div>
+        `,
+        privacy: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">Ringkasan Privasi (Zero Data Collection)</h4>
+            <ul style="margin-bottom:0;">
+              <li><strong>Tidak ada upload foto:</strong> gambar tidak pernah meninggalkan perangkat Anda.</li>
+              <li><strong>Tidak ada akun / analytics / iklan:</strong> kami tidak melacak aktivitas maupun menyimpan data pribadi.</li>
+              <li><strong>Penyimpanan lokal saja:</strong> preset custom, favorit, dan riwayat look hanya disimpan di <code>localStorage</code> browser Anda.</li>
+              <li><strong>Kamera Live:</strong> izin kamera hanya dipakai di perangkat untuk preview &amp; ambil foto secara lokal.</li>
+            </ul>
+          </div>
+          <h4>Hapus Data Lokal</h4>
+          <p>Menghapus semua custom preset, daftar favorit, dan riwayat recent look dari browser ini.</p>
+          <button type="button" class="btn" id="clearLocalDataBtn" style="border-color:rgba(239,68,68,0.45); color:#fca5a5;">Clear Local Data</button>
+          <p style="font-size:11px; color:var(--text-dim); margin-top:10px;">Terakhir diperbarui: ${APP_BUILD_DATE} (Build #${APP_BUILD}).</p>
+        `,
+        terms: `
+          <h4>Ketentuan Penggunaan</h4>
+          <ul>
+            <li>Chroma Photo Studio disediakan <em>sebagaimana adanya</em> (as-is) untuk keperluan pengeditan foto pribadi maupun komersial.</li>
+            <li>Anda memegang penuh hak cipta atas foto yang Anda buka dan hasil yang Anda export.</li>
+            <li>Seluruh nama preset di aplikasi merupakan <strong>gaya warna orisinal</strong> / deskripsi estetika generik — tidak berafiliasi dengan, disponsori oleh, atau mewakili merek kamera/film mana pun.</li>
+            <li>Lakukan <strong>Backup</strong> preset custom Anda ke file JSON secara berkala karena pembersihan cache browser dapat menghapus <code>localStorage</code>.</li>
+          </ul>
+          <p style="font-size:11.5px; color:var(--text-dim);">Kontak / saran / laporan bug: melalui kanal resmi <strong>vivegelato.id</strong>.</p>
+        `,
+        changelog: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.12.0 · Build #12 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Logo baru <strong>Spectral Aperture</strong> (SVG + ikon PNG 180/192/512).</li>
+              <li>Menu Info lengkap: <strong>About, FAQ, Privacy (+ Clear Data), Terms, Changelog, Shortcuts</strong>.</li>
+              <li>Sistem <strong>Version &amp; Build number</strong> terpusat (<code>VERSION.json</code> + footer + modal).</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.11.0 · Build #11 <span style="color:var(--text-dim); font-weight:500;">(2026-12-28)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Upgrade <strong>For This Photo</strong> lokal: deteksi scene (<em>Night, Portrait, Bright, Outdoor, Flat</em>) + Top 3 rekomendasi preset &amp; strength %.</li>
+              <li>HTTPS aktif penuh di <code>https://chroma.vivegelato.my.id/</code>.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.10.0 · Build #10 <span style="color:var(--text-dim); font-weight:500;">(2026-12-28)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Fase 2: Import LUT 3D <code>.cube</code>, HSL 8-channel, Selective Brush, Story Template 9:16, Kamera Live.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.9.0 · Build #9 <span style="color:var(--text-dim); font-weight:500;">(2026-12-28)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Fase 1: Recipe Code, 6 look generik baru, ukuran export sosmed, Grid 3×3 batch, Favorite/Recent/Mood.</li>
+            </ul>
+          </div>
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.8.0 · Build #8 <span style="color:var(--text-dim); font-weight:500;">(2026-12-28)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Perbaikan 8 bug audit (batas canvas iOS, batch order/memory, validasi preset, ikon PNG, viewport zoom).</li>
+            </ul>
+          </div>
+        `,
+        shortcuts: `
+          <h4>Keyboard (Desktop)</h4>
+          <ul>
+            <li><span class="kbd">O</span> — Buka foto (bisa multi-pilih)</li>
+            <li><span class="kbd">B</span> — Buka Batch Editor / Grid 3×3</li>
+            <li><span class="kbd">A</span> — Auto Enhance</li>
+            <li><span class="kbd">S</span> — Split Compare Before/After</li>
+            <li><span class="kbd">Space</span> — Tahan untuk lihat Before</li>
+            <li><span class="kbd">H</span> — Toggle Histogram RGB</li>
+            <li><span class="kbd">⌘Z</span> / <span class="kbd">⌘⇧Z</span> — Undo / Redo</li>
+            <li><span class="kbd">R</span> — Reset ke Original</li>
+            <li><span class="kbd">E</span> — Export resolusi penuh</li>
+            <li><span class="kbd">⌘V</span> — Tempel foto dari clipboard</li>
+          </ul>
+          <h4>Gesture (HP / Tablet)</h4>
+          <ul>
+            <li><strong>Tekan &amp; tahan foto</strong> — intip Before (asli).</li>
+            <li><strong>Double-tap foto</strong> — masuk/keluar fullscreen bersih.</li>
+            <li><strong>Ketuk nilai slider</strong> — reset parameter ke <code>0</code>.</li>
+          </ul>
+        `
+      };
+
+      function renderInfoTab(tabId) {
+        infoTabs.querySelectorAll(".info-tab").forEach((t) => t.classList.toggle("active", t.dataset.infoTab === tabId));
+        infoBody.innerHTML = INFO_PAGES[tabId] || INFO_PAGES.about;
+        if (tabId === "privacy") {
+          const clrBtn = document.getElementById("clearLocalDataBtn");
+          if (clrBtn) {
+            clrBtn.addEventListener("click", () => {
+              if (!confirm("Hapus semua custom preset, favorit, dan riwayat look dari browser ini?")) return;
+              try {
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem("chroma.favorites");
+                localStorage.removeItem("chroma.recent");
+              } catch {}
+              customPresets = [];
+              renderPresetGrids();
+              if (mobileTab === "presets") renderMobileTray();
+              showToast("Data lokal sudah dibersihkan");
+            });
+          }
+        }
+      }
+      function openInfoModal(tabId = "about") {
+        renderInfoTab(tabId);
+        infoModal.classList.add("show");
+      }
+      if (infoBtn) infoBtn.addEventListener("click", () => openInfoModal("about"));
+      if (footerVerBtn) footerVerBtn.addEventListener("click", () => openInfoModal("changelog"));
+      if (closeInfoBtn) closeInfoBtn.addEventListener("click", () => infoModal.classList.remove("show"));
+      if (infoModal) infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.remove("show"); });
+      if (infoTabs) infoTabs.querySelectorAll(".info-tab").forEach((t) => t.addEventListener("click", () => renderInfoTab(t.dataset.infoTab)));
 
       if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
         window.addEventListener("load", () => {

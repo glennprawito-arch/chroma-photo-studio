@@ -1,17 +1,83 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
+    <!-- Obsidian Studio Glass Base -->
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0d9488"/>
-      <stop offset="52%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#ec4899"/>
+      <stop offset="0%" stop-color="#1a1b24"/>
+      <stop offset="50%" stop-color="#0b0b10"/>
+      <stop offset="100%" stop-color="#050507"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="45%" r="55%">
-      <stop offset="0%" stop-color="rgba(255,255,255,0.22)"/>
-      <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+    <radialGradient id="ambient" cx="50%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="rgba(245,158,11,0.22)"/>
+      <stop offset="50%" stop-color="rgba(20,184,166,0.12)"/>
+      <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
     </radialGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.28)"/>
+      <stop offset="48%" stop-color="rgba(255,255,255,0.06)"/>
+      <stop offset="100%" stop-color="rgba(245,158,11,0.25)"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="rgba(255,255,255,0.09)"/>
+      <stop offset="40%" stop-color="rgba(255,255,255,0.0)"/>
+    </linearGradient>
+
+    <!-- Exact Spectral Blade Gradients -->
+    <linearGradient id="tealArc" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="55%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="amberArc" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="45%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <linearGradient id="roseArc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f43f5e"/>
+      <stop offset="50%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+
+    <filter id="starGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
-  <circle cx="256" cy="256" r="142" fill="rgba(10,10,12,0.18)" stroke="rgba(255,255,255,0.92)" stroke-width="28"/>
-  <circle cx="256" cy="256" r="68" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="16" stroke-dasharray="140 50" stroke-linecap="round"/>
+
+  <!-- Base Squircle -->
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="url(#ambient)"/>
+  <!-- Subtle Top Glass Sheen -->
+  <path d="M 124 8 H 388 C 452 8 504 60 504 124 V 185 C 360 228 152 246 8 214 V 124 C 8 60 60 8 124 8 Z" fill="url(#sheen)"/>
+  <rect x="10" y="10" width="492" height="492" rx="114" fill="none" stroke="url(#rim)" stroke-width="4"/>
+
+  <!-- Precision Lens Calibration Ring -->
+  <circle cx="256" cy="256" r="184" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="2" stroke-dasharray="3 12"/>
+  <circle cx="256" cy="256" r="132" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="1.5"/>
+
+  <!-- 3 Symmetrical Rounded Spectral Aperture Arcs (r=130, stroke-width=44, 120° each with clean gaps) -->
+  <g transform="translate(256,256) rotate(-90)" fill="none" stroke-width="44" stroke-linecap="round">
+    <!-- Amber (Top-Right: 18° to 102°) -->
+    <path d="M 123.64 40.17 A 130 130 0 0 1 -27.03 127.16" stroke="url(#amberArc)"/>
+    <!-- Rose/Coral (Bottom: 138° to 222°) -->
+    <path d="M -96.61 86.99 A 130 130 0 0 1 -96.61 -86.99" stroke="url(#roseArc)"/>
+    <!-- Teal (Top-Left: 258° to 342°) -->
+    <path d="M -27.03 -127.16 A 130 130 0 0 1 123.64 -40.17" stroke="url(#tealArc)"/>
+  </g>
+
+  <!-- Subtle Inner Glass Lens Core -->
+  <g transform="translate(256,256)">
+    <circle cx="0" cy="0" r="68" fill="#09090d" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+    <circle cx="0" cy="0" r="52" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1.5"/>
+    <!-- 4-Point Starlight Aperture Spark -->
+    <path d="M 0 -38 Q 6 -6 38 0 Q 6 6 0 38 Q -6 6 -38 0 Q -6 -6 0 -38 Z" fill="#fffaf2" filter="url(#starGlow)"/>
+    <circle cx="0" cy="0" r="7" fill="#f59e0b"/>
+    <circle cx="0" cy="0" r="3" fill="#fff"/>
+  </g>
+
+  <!-- Subtle Red/Amber Camera Index Dot (nod to Leica/classic rangefinders) -->
+  <circle cx="256" cy="48" r="5.5" fill="#f59e0b" opacity="0.9"/>
 </svg>
