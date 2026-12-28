@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chroma Photo Studio — Pro Color Grading &amp; Film Filters</title>
   <meta name="description" content="Chroma Photo Studio — browser-based photo color grading with Hasselblad, Leica, Kodak Portra, CineStill 800T, Teal &amp; Orange, and custom presets. 100% local &amp; private." />
   <meta name="theme-color" content="#08080a" />
@@ -13,7 +13,7 @@
   <meta property="og:description" content="Pro photo filter studio with Hasselblad, Leica, Kodak, Fuji, and Teal &amp; Orange grades. Runs 100% locally in your browser." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
   <link rel="manifest" href="./manifest.json" />
   <style>
     :root {
@@ -1399,6 +1399,22 @@
       const MAX_PREVIEW_DIM = 1360;
       const THUMB_WIDTH = 150;
       const MAX_HISTORY = 30;
+      const MAX_EXPORT_PIXELS = 16000000; // stay under iOS Safari canvas area limit (~16.7MP)
+      const MAX_EXPORT_DIM = 8192;
+      const MAX_CUSTOM_PRESETS = 100;
+      const MAX_BATCH_ITEMS = 30;
+
+      // Scale (w,h) down so the framed export canvas stays within canvas limits.
+      function cappedExportSize(w, h, frame) {
+        const padRatio = frame && frame !== "none" ? 0.045 : 0;
+        const bottomRatio = frame === "polaroid" ? padRatio * 2.8 : padRatio;
+        let scale = Math.min(1, MAX_EXPORT_DIM / Math.max(w, h));
+        const framedW = () => Math.round(w * scale) + Math.round(Math.min(w, h) * scale * padRatio) * 2;
+        const framedH = () => Math.round(h * scale) + Math.round(Math.min(w, h) * scale * (padRatio + bottomRatio));
+        while (framedW() * framedH() > MAX_EXPORT_PIXELS && scale > 0.01) scale *= 0.98;
+        return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)), scaled: scale < 1 };
+      }
+      function releaseCanvas(c) { if (c) { c.width = 0; c.height = 0; } }
 
       const DEFAULT_PARAMS = {
         exposure: 0,
@@ -1479,6 +1495,25 @@
           ]
         }
       ];
+
+      const PARAM_RANGES = {};
+      for (const g of CONTROL_GROUPS) for (const c of g.controls) PARAM_RANGES[c.key] = [c.min, c.max];
+      function sanitizeParams(raw) {
+        const out = { ...DEFAULT_PARAMS };
+        if (!raw || typeof raw !== "object") return out;
+        for (const key of Object.keys(DEFAULT_PARAMS)) {
+          const v = raw[key];
+          if (typeof v !== "number" || !Number.isFinite(v)) continue;
+          const [lo, hi] = PARAM_RANGES[key] || [-100, 100];
+          out[key] = Math.max(lo, Math.min(hi, v));
+        }
+        return out;
+      }
+      function sanitizePreset(p) {
+        if (!p || typeof p.name !== "string" || !p.name.trim() || !p.params || typeof p.params !== "object") return null;
+        return { id: typeof p.id === "string" && p.id ? p.id : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                 name: p.name.trim().slice(0, 32), params: sanitizeParams(p.params) };
+      }
 
       const BUILTIN_PRESETS = [
         { id: "original", name: "Original", cat: "all", params: { ...DEFAULT_PARAMS } },
@@ -1642,7 +1677,7 @@
       function loadCustomPresets() {
         try {
           const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-          return Array.isArray(parsed) ? parsed : [];
+          return Array.isArray(parsed) ? parsed.map(sanitizePreset).filter(Boolean).slice(0, MAX_CUSTOM_PRESETS) : [];
         } catch { return []; }
       }
       function saveCustomPresets() {
@@ -2430,14 +2465,11 @@
 
       function handleFile(file) {
         if (!file || !file.type.startsWith("image/")) { showToast("Choose a JPG, PNG, or WebP image."); return; }
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => { loadImageObject(img, file.name); showToast(`Loaded ${file.name}`); };
-          img.onerror = () => showToast("Could not decode image.");
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { loadImageObject(img, file.name); showToast(`Loaded ${file.name}`); };
+        img.onerror = () => { URL.revokeObjectURL(url); showToast("Could not decode image (HEIC may need conversion)."); };
+        img.src = url;
       }
 
       function updateExportFilename() {
@@ -2453,32 +2485,37 @@
 
       function renderFullCanvasToBlob(cb) {
         if (!originalImage) return cb(null, "");
+        const { w: ew, h: eh, scaled } = cappedExportSize(originalWidth, originalHeight, currentFrame);
+        if (scaled) showToast(`Large photo exported at ${ew}×${eh} (canvas limit).`);
         const baseC = document.createElement("canvas");
-        baseC.width = originalWidth; baseC.height = originalHeight;
-        const bCtx = baseC.getContext("2d", { willReadFrequently: true });
-        bCtx.drawImage(originalImage, 0, 0, originalWidth, originalHeight);
-        const srcData = bCtx.getImageData(0, 0, originalWidth, originalHeight);
-        const dstData = bCtx.createImageData(originalWidth, originalHeight);
-        applyChromaGrade(srcData, dstData, currentParams);
-        bCtx.putImageData(dstData, 0, 0);
+        try {
+          baseC.width = ew; baseC.height = eh;
+          const bCtx = baseC.getContext("2d", { willReadFrequently: true });
+          bCtx.drawImage(originalImage, 0, 0, ew, eh);
+          const srcData = bCtx.getImageData(0, 0, ew, eh);
+          const dstData = bCtx.createImageData(ew, eh);
+          applyChromaGrade(srcData, dstData, currentParams);
+          bCtx.putImageData(dstData, 0, 0);
+        } catch { releaseCanvas(baseC); return cb(null, ""); }
 
         let outCanvas = baseC;
         if (currentFrame !== "none") {
-          const pad = Math.round(Math.min(originalWidth, originalHeight) * 0.045);
+          const pad = Math.round(Math.min(ew, eh) * 0.045);
           const bottomPad = currentFrame === "polaroid" ? Math.round(pad * 2.8) : pad;
           outCanvas = document.createElement("canvas");
-          outCanvas.width = originalWidth + pad * 2;
-          outCanvas.height = originalHeight + pad + bottomPad;
+          outCanvas.width = ew + pad * 2;
+          outCanvas.height = eh + pad + bottomPad;
           const oCtx = outCanvas.getContext("2d");
           oCtx.fillStyle = currentFrame === "black" ? "#050507" : "#f8f7f4";
           oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
           oCtx.drawImage(baseC, pad, pad);
+          releaseCanvas(baseC);
         }
 
         const mime = exportFormat.value;
         const quality = Number(exportQuality.value) / 100;
         const filename = updateExportFilename();
-        outCanvas.toBlob((blob) => cb(blob, filename), mime, mime === "image/png" ? undefined : quality);
+        outCanvas.toBlob((blob) => { releaseCanvas(outCanvas); cb(blob, filename); }, mime, mime === "image/png" ? undefined : quality);
       }
 
       function exportFullResolution() {
@@ -2533,7 +2570,26 @@
         item.frame = currentFrame;
       }
 
-      function selectBatchItem(idx) {
+      // Batch items keep only the File + object URL; the full-res Image is
+      // decoded on demand and released after use (memory, bug 7).
+      function ensureItemImage(item) {
+        if (item.img) return Promise.resolve(item.img);
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => { item.img = img; resolve(img); };
+          img.onerror = () => reject(new Error("decode"));
+          img.src = item.url;
+        });
+      }
+      function releaseItemImage(item) {
+        if (item && item.url && item.img) { item.img.src = ""; item.img = null; }
+      }
+      function disposeBatchItem(item) {
+        releaseItemImage(item);
+        if (item && item.url) { URL.revokeObjectURL(item.url); item.url = null; }
+      }
+
+      async function selectBatchItem(idx) {
         if (idx < 0 || idx >= batchItems.length) return;
         saveCurrentEditsToBatchItem();
         activeBatchIndex = idx;
@@ -2545,6 +2601,8 @@
         currentFrame = item.frame || "none";
         const activePreset = getAllPresets().find((p) => p.id === currentPresetId);
         presetStatusLabel.textContent = activePreset ? activePreset.name : "Custom";
+        try { await ensureItemImage(item); } catch { showToast(`Could not decode ${item.name}`); return; }
+        if (idx !== activeBatchIndex) return;
         loadImageObject(item.img, item.name);
         updateFrameUI();
         syncAllUI();
@@ -2588,8 +2646,10 @@
           activeBatchIndex = 0;
         }
 
+        const room = Math.max(0, MAX_BATCH_ITEMS - batchItems.length);
+        const accepted = files.slice(0, room);
+        if (accepted.length < files.length) showToast(`Batch capped at ${MAX_BATCH_ITEMS} photos.`);
         const startIdx = batchItems.length;
-        let loadedCount = 0;
         const baseLook = {
           params: { ...currentParams },
           base: { ...basePresetParams },
@@ -2598,49 +2658,47 @@
           frame: currentFrame
         };
 
-        files.forEach((file) => {
-          const reader = new FileReader();
-          reader.onload = (ev) => {
-            const img = new Image();
-            img.onload = () => {
-              // Build tiny dataURL thumbnail for fast batch list UI
+        // Sequential load: deterministic order, failures counted (bugs 2+3).
+        (async () => {
+          let added = 0, failed = 0;
+          for (const file of accepted) {
+            const url = URL.createObjectURL(file);
+            try {
+              const img = await new Promise((resolve, reject) => {
+                const im = new Image();
+                im.onload = () => resolve(im);
+                im.onerror = () => reject(new Error("decode"));
+                im.src = url;
+              });
               const tc = document.createElement("canvas");
               tc.width = 96; tc.height = 96;
               const tctx = tc.getContext("2d");
               const iw = img.naturalWidth, ih = img.naturalHeight;
               const side = Math.min(iw, ih);
               tctx.drawImage(img, (iw - side) / 2, (ih - side) / 2, side, side, 0, 0, 96, 96);
-
               batchItems.push({
                 id: `b-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                name: file.name,
-                width: iw,
-                height: ih,
-                img,
+                name: file.name, width: iw, height: ih,
+                file, url, img: null,
                 thumbUrl: tc.toDataURL("image/jpeg", 0.72),
-                params: { ...baseLook.params },
-                base: { ...baseLook.base },
-                presetId: baseLook.presetId,
-                strength: baseLook.strength,
-                frame: baseLook.frame,
-                status: "ready"
+                params: { ...baseLook.params }, base: { ...baseLook.base },
+                presetId: baseLook.presetId, strength: baseLook.strength,
+                frame: baseLook.frame, status: "ready"
               });
-
-              loadedCount++;
-              if (loadedCount === 1 && startIdx === 0) {
-                activeBatchIndex = -1;
-                selectBatchItem(0);
-              } else {
-                updateBatchUI();
-              }
-              if (loadedCount === files.length) {
-                showToast(`Added ${files.length} photo(s) to Batch`);
-              }
-            };
-            img.src = ev.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
+              releaseCanvas(tc);
+              img.src = ""; // release decoded full-res bitmap
+              added++;
+              if (added === 1 && startIdx === 0) { activeBatchIndex = -1; selectBatchItem(0); }
+              else updateBatchUI();
+            } catch {
+              URL.revokeObjectURL(url);
+              failed++;
+            }
+          }
+          updateBatchUI();
+          if (added) showToast(`Added ${added} photo(s) to Batch${failed ? `, ${failed} failed (HEIC/corrupt)` : ""}`);
+          else if (failed) showToast(`Could not decode ${failed} photo(s) — HEIC may need conversion.`);
+        })();
       }
 
       function applyCurrentLookToAll() {
@@ -2712,6 +2770,7 @@
             e.stopPropagation();
             if (batchRunning) return;
             const removingActive = idx === activeBatchIndex;
+            disposeBatchItem(batchItems[idx]);
             batchItems.splice(idx, 1);
             if (batchItems.length === 0) {
               activeBatchIndex = -1;
@@ -2731,39 +2790,45 @@
         });
       }
 
-      function renderItemToBlob(item) {
-        return new Promise((resolve) => {
-          const baseC = document.createElement("canvas");
-          baseC.width = item.width; baseC.height = item.height;
+      async function renderItemToBlob(item) {
+        const img = await ensureItemImage(item);
+        const { w: ew, h: eh } = cappedExportSize(item.width, item.height, item.frame);
+        const baseC = document.createElement("canvas");
+        try {
+          baseC.width = ew; baseC.height = eh;
           const bCtx = baseC.getContext("2d", { willReadFrequently: true });
-          bCtx.drawImage(item.img, 0, 0, item.width, item.height);
-          const srcData = bCtx.getImageData(0, 0, item.width, item.height);
-          const dstData = bCtx.createImageData(item.width, item.height);
+          bCtx.drawImage(img, 0, 0, ew, eh);
+          const srcData = bCtx.getImageData(0, 0, ew, eh);
+          const dstData = bCtx.createImageData(ew, eh);
           applyChromaGrade(srcData, dstData, item.params);
           bCtx.putImageData(dstData, 0, 0);
+        } catch (e) { releaseCanvas(baseC); throw e; }
+        finally { if (batchItems[activeBatchIndex] !== item) releaseItemImage(item); }
 
-          let outCanvas = baseC;
-          if (item.frame && item.frame !== "none") {
-            const pad = Math.round(Math.min(item.width, item.height) * 0.045);
-            const bottomPad = item.frame === "polaroid" ? Math.round(pad * 2.8) : pad;
-            outCanvas = document.createElement("canvas");
-            outCanvas.width = item.width + pad * 2;
-            outCanvas.height = item.height + pad + bottomPad;
-            const oCtx = outCanvas.getContext("2d");
-            oCtx.fillStyle = item.frame === "black" ? "#050507" : "#f8f7f4";
-            oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-            oCtx.drawImage(baseC, pad, pad);
-          }
+        let outCanvas = baseC;
+        if (item.frame && item.frame !== "none") {
+          const pad = Math.round(Math.min(ew, eh) * 0.045);
+          const bottomPad = item.frame === "polaroid" ? Math.round(pad * 2.8) : pad;
+          outCanvas = document.createElement("canvas");
+          outCanvas.width = ew + pad * 2;
+          outCanvas.height = eh + pad + bottomPad;
+          const oCtx = outCanvas.getContext("2d");
+          oCtx.fillStyle = item.frame === "black" ? "#050507" : "#f8f7f4";
+          oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+          oCtx.drawImage(baseC, pad, pad);
+          releaseCanvas(baseC);
+        }
 
-          const extMap = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-          const mime = exportFormat.value;
-          const quality = Number(exportQuality.value) / 100;
-          const ext = extMap[mime] || "jpg";
-          const baseName = item.name.replace(/\.[^.]+$/, "");
-          const pName = ((getAllPresets().find((p) => p.id === item.presetId) || {}).name || "Edit").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_&-]/g, "");
-          const filename = `${baseName}_Chroma_${pName}.${ext}`;
-          outCanvas.toBlob((blob) => resolve({ blob, filename }), mime, mime === "image/png" ? undefined : quality);
-        });
+        const extMap = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+        const mime = exportFormat.value;
+        const quality = Number(exportQuality.value) / 100;
+        const ext = extMap[mime] || "jpg";
+        const baseName = item.name.replace(/\.[^.]+$/, "");
+        const pName = ((getAllPresets().find((p) => p.id === item.presetId) || {}).name || "Edit").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_&-]/g, "");
+        const filename = `${baseName}_Chroma_${pName}.${ext}`;
+        const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, mime, mime === "image/png" ? undefined : quality));
+        releaseCanvas(outCanvas);
+        return { blob, filename };
       }
 
       async function exportBatchAll() {
@@ -2822,6 +2887,7 @@
       batchCancelExportBtn.addEventListener("click", () => { batchCancelRequested = true; });
       batchClearBtn.addEventListener("click", () => {
         if (batchRunning) return;
+        batchItems.forEach(disposeBatchItem);
         batchItems = [];
         activeBatchIndex = -1;
         batchProgressTrack.classList.remove("show");
@@ -3003,10 +3069,16 @@
             const parsed = JSON.parse(ev.target.result);
             if (!Array.isArray(parsed)) throw new Error();
             let count = 0;
-            for (const p of parsed) {
-              if (p && p.name && p.params) {
-                customPresets.push({ id: `custom-${Date.now()}-${count++}`, name: String(p.name).slice(0, 32), params: { ...DEFAULT_PARAMS, ...p.params } });
-              }
+            const seen = new Set(customPresets.map((p) => p.name + JSON.stringify(p.params)));
+            for (const raw of parsed.slice(0, MAX_CUSTOM_PRESETS)) {
+              if (customPresets.length >= MAX_CUSTOM_PRESETS) break;
+              const p = sanitizePreset(raw);
+              if (!p) continue;
+              const key = p.name + JSON.stringify(p.params);
+              if (seen.has(key)) continue;
+              seen.add(key);
+              p.id = `custom-${Date.now()}-${count++}`;
+              customPresets.push(p);
             }
             saveCustomPresets();
             renderPresetGrids();
