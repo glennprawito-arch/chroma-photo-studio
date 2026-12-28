@@ -51,7 +51,7 @@
     return 'CHROMA1.' + b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   }
   function decodeRecipe(code){
-    if (typeof code !== 'string' || code.indexOf('CHROMA1.') !== 0) throw new Error('Kode recipe tidak valid');
+    if (typeof code !== 'string' || code.length > 8192 || code.indexOf('CHROMA1.') !== 0) throw new Error('Kode recipe tidak valid');
     var b64 = code.slice(8).replace(/-/g,'+').replace(/_/g,'/');
     while (b64.length % 4) b64 += '=';
     var json = (typeof atob !== 'undefined') ? decodeURIComponent(escape(atob(b64)))
@@ -182,7 +182,7 @@
   function createLibrary(storage){
     var store = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
     function read(key){ try { return JSON.parse(store.getItem(key)) || []; } catch(e){ return []; } }
-    function write(key,v){ if (store) store.setItem(key, JSON.stringify(v)); }
+    function write(key,v){ if (store) { try { store.setItem(key, JSON.stringify(v)); } catch(e){} } }
     return {
       toggleFavorite:function(id){ var f=read('chroma.favorites'); var i=f.indexOf(id);
         if (i>=0) f.splice(i,1); else f.push(id); write('chroma.favorites',f); return f; },

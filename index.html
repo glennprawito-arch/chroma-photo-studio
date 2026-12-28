@@ -6,6 +6,7 @@
   <title>Chroma Studio by Vive — Pro Color Grading &amp; Film Filters</title>
   <meta name="description" content="Chroma Studio by Vive — browser-based photo color grading with film, editorial, disposable and custom looks, recipes and batch export. 100% local &amp; private." />
   <meta name="theme-color" content="#08080a" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none';" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chroma by Vive" />
@@ -1276,7 +1277,7 @@
       <div class="brand">
         <img class="brand-mark" src="./icon.svg" alt="Chroma Studio by Vive" />
         <span class="brand-name">Chroma Studio by Vive</span>
-        <span class="brand-badge" id="brandVerBadge">v1.12.1</span>
+        <span class="brand-badge" id="brandVerBadge">v1.13.0</span>
       </div>
 
       <div class="top-actions">
@@ -1421,7 +1422,7 @@
             <span><span class="kbd">S</span> Split</span>
             <span><span class="kbd">H</span> Histogram</span>
             <span><span class="kbd">⌘Z</span> Undo</span>
-            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.12.1 · b13</button>
+            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.13.0 · b14</button>
           </div>
         </footer>
       </section>
@@ -1550,7 +1551,7 @@
           <div>
             <div style="font-size:15px; font-weight:750; letter-spacing:-0.02em; display:flex; align-items:center;">
               Chroma Studio by Vive
-              <span class="info-ver-pill" id="infoVerPill">v1.12.1 · b13</span>
+              <span class="info-ver-pill" id="infoVerPill">v1.13.0 · b14</span>
             </div>
             <div style="font-size:11px; color:var(--text-dim);" id="infoBuildDate">Build 2026-12-29 · 100% Local &amp; Private</div>
           </div>
@@ -1593,8 +1594,8 @@
   <script>
     (() => {
       // ===== Centralized App Version & Build (bump together with sw.js & VERSION.json) =====
-      const APP_VERSION = "1.12.1";
-      const APP_BUILD = 13;
+      const APP_VERSION = "1.13.0";
+      const APP_BUILD = 14;
       const APP_BUILD_DATE = "2026-12-29";
       const VERSION_LABEL = `v${APP_VERSION} · b${APP_BUILD}`;
       window.CHROMA_APP_INFO = { version: APP_VERSION, build: APP_BUILD, buildDate: APP_BUILD_DATE };
@@ -3725,6 +3726,7 @@
         lutInput.type = "file"; lutInput.accept = ".cube,text/plain"; lutInput.hidden = true;
         lutInput.addEventListener("change", () => {
           const file = lutInput.files && lutInput.files[0]; if (!file) return;
+          if (file.size > 40 * 1024 * 1024) { showToast("File LUT terlalu besar (maks 40 MB)"); lutInput.value = ""; return; }
           file.text().then((txt) => {
             try {
               fase2.lut = F2.parseCube(txt);
@@ -4043,6 +4045,14 @@
           <p style="font-size:11.5px; color:var(--text-dim);">Kontak / saran / laporan bug: melalui kanal resmi <strong>vivegelato.id</strong>.</p>
         `,
         changelog: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.13.0 · Build #14 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Security hardening: <strong>Content-Security-Policy (CSP)</strong> ketat di halaman web.</li>
+              <li>Cek ukuran file <code>&lt;= 40 MB</code> sebelum membaca file LUT <code>.cube</code>.</li>
+              <li>Batas panjang <code>decodeRecipe()</code> (8 KB) &amp; proteksi <code>try/catch</code> pada <code>localStorage.setItem()</code>.</li>
+            </ul>
+          </div>
           <div class="info-card">
             <h4 style="margin-top:0;">v1.12.1 · Build #13 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
             <ul style="margin-bottom:0;">
