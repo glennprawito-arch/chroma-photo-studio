@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Chroma Photo Studio — Pro Color Grading &amp; Film Filters</title>
-  <meta name="description" content="Chroma Photo Studio — browser-based photo color grading with Hasselblad, Leica, Kodak Portra, CineStill 800T, Teal &amp; Orange, and custom presets. 100% local &amp; private." />
+  <meta name="description" content="Chroma Photo Studio — browser-based photo color grading with film, editorial, disposable and custom looks, recipes and batch export. 100% local &amp; private." />
   <meta name="theme-color" content="#08080a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Chroma Studio" />
   <meta property="og:title" content="Chroma Photo Studio" />
-  <meta property="og:description" content="Pro photo filter studio with Hasselblad, Leica, Kodak, Fuji, and Teal &amp; Orange grades. Runs 100% locally in your browser." />
+  <meta property="og:description" content="Pro photo filter studio with film, editorial and disposable grades. Runs 100% locally in your browser." />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
@@ -585,7 +585,7 @@
     }
     .preset-del:hover { background: rgba(239,68,68,0.22); color: #f87171; }
 
-    /* ===== MOBILE BOTTOM DOCK (VSCO / Lightroom Mobile Style) ===== */
+    /* ===== MOBILE BOTTOM DOCK ===== */
     .mobile-dock {
       display: flex;
       flex-direction: column;
@@ -630,7 +630,7 @@
     .mobile-strength-bar span { font-size: 10.5px; color: var(--text-muted); font-weight: 600; white-space: nowrap; }
     .mobile-strength-bar .slider-val { min-width: 34px; }
 
-    /* Mobile Tool Chips (Lightroom / Darkroom style) */
+    /* Mobile Tool Chips */
     .tool-chips {
       display: flex;
       gap: 6px;
@@ -1135,6 +1135,32 @@
       white-space: nowrap;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    /* ===== Fase 1: favorite / suggest / grid preview ===== */
+    .preset-fav {
+      width: 18px; height: 18px; border: none; background: transparent;
+      color: var(--text-dim); cursor: pointer; flex-shrink: 0;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; padding: 0;
+    }
+    .preset-fav.on { color: #fbbf24; }
+    .suggest-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .suggest-row:empty { display: none; }
+    .suggest-chip {
+      flex: 1; min-width: 0; height: 28px; padding: 0 6px; border-radius: 999px;
+      border: 1px solid rgba(245,158,11,0.45); background: var(--accent-soft);
+      color: #fbbf24; font-size: 10.5px; font-weight: 650; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .batch-list.grid-mode {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+      align-content: start; padding-right: 0;
+    }
+    .grid-cell { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 4px; cursor: pointer; background: #0d0d11; }
+    .grid-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .grid-cell.active { outline: 2px solid var(--accent); outline-offset: -2px; }
+    .grid-cell .grid-idx {
+      position: absolute; left: 4px; bottom: 4px; font-size: 9px; font-weight: 700;
+      color: #fff; background: rgba(0,0,0,0.55); border-radius: 999px; padding: 1px 5px;
+    }
   </style>
 </head>
 <body>
@@ -1210,6 +1236,16 @@
 
         <div style="padding:8px 0; border-bottom:1px solid var(--border); flex-shrink:0;">
           <div class="cat-pills" id="categoryPillsDesktop"></div>
+          <div class="cat-pills" id="moodPillsDesktop" style="margin-top:6px;"></div>
+        </div>
+
+        <div style="padding:8px 12px; border-bottom:1px solid var(--border); flex-shrink:0;">
+          <button class="btn" style="width:100%;" id="forThisPhotoBtn">✨ For This Photo</button>
+          <div class="suggest-row" id="suggestRowDesktop"></div>
+          <div style="display:flex; gap:6px; margin-top:6px;">
+            <button class="btn" style="flex:1;" id="copyRecipeBtn">Copy Recipe</button>
+            <button class="btn" style="flex:1;" id="importRecipeBtn">Import Recipe</button>
+          </div>
         </div>
 
         <div class="panel-scroll">
@@ -1294,6 +1330,12 @@
             <span style="font-size:11px; color:var(--text-muted); font-weight:600;">Frame Border</span>
           </div>
           <div class="frame-row" id="frameRowDesktop"></div>
+          <select id="exportSizePreset" class="select" aria-label="Export size">
+            <option value="full">Full Size</option>
+            <option value="ig-45">Instagram 4:5 · 1080×1350</option>
+            <option value="square">Square 1:1 · 1080×1080</option>
+            <option value="story">Story 9:16 · 1080×1920</option>
+          </select>
           <div style="display:flex; align-items:center; gap:8px;">
             <select id="exportFormat" class="select" aria-label="Export format">
               <option value="image/jpeg">JPEG (.jpg)</option>
@@ -1305,13 +1347,13 @@
           <input id="exportQuality" type="range" min="50" max="100" value="92" />
           <div style="display:flex; gap:8px;">
             <button class="btn" style="flex:1;" id="shareBtnDesktop">Share</button>
-            <button class="btn btn-primary" style="flex:1.4;" id="exportBtnDesktop">Download Full</button>
+            <button class="btn btn-primary" style="flex:1.4;" id="exportBtnDesktop">Download</button>
           </div>
           <div style="font-size:10.5px; color:var(--text-dim); text-align:center;" id="exportPreviewName">Chroma_Teal_&amp;_Orange.jpg</div>
         </div>
       </aside>
 
-      <!-- ===== MOBILE BOTTOM DOCK (VSCO / Lightroom Mobile Ergonomics) ===== -->
+      <!-- ===== MOBILE BOTTOM DOCK ===== -->
       <div class="mobile-dock" id="mobileDock">
         <div class="dock-tray" id="mobileTray"></div>
         <nav class="dock-nav" id="mobileNav">
@@ -1360,6 +1402,13 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn" id="batchAddBtn" style="flex:1;">+ Add Photos</button>
         <button class="btn" id="batchApplyAllBtn" style="flex:1.2; border-color:rgba(245,158,11,0.45); color:#fbbf24;">Apply Look to All</button>
+        <button class="btn" id="batchGridBtn">Grid 3×3</button>
+        <select id="batchExportSize" class="select" aria-label="Batch export size" style="flex:1; min-width:130px;">
+          <option value="full">Full Size</option>
+          <option value="ig-45">Instagram 4:5</option>
+          <option value="square">Square 1:1</option>
+          <option value="story">Story 9:16</option>
+        </select>
       </div>
 
       <div class="batch-list" id="batchList"></div>
@@ -1393,6 +1442,7 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="./chroma-plus.js"></script>
   <script>
     (() => {
       const STORAGE_KEY = "chroma_local_custom_presets_v1";
@@ -1512,39 +1562,62 @@
       function sanitizePreset(p) {
         if (!p || typeof p.name !== "string" || !p.name.trim() || !p.params || typeof p.params !== "object") return null;
         return { id: typeof p.id === "string" && p.id ? p.id : `custom-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                 name: p.name.trim().slice(0, 32), params: sanitizeParams(p.params) };
+                 name: p.name.trim().slice(0, 32), params: sanitizeParams(p.params),
+                 leak: typeof p.leak === "number" && Number.isFinite(p.leak) ? Math.max(0, Math.min(1, p.leak)) : 0,
+                 dateStamp: Boolean(p.dateStamp) };
       }
 
       const BUILTIN_PRESETS = [
         { id: "original", name: "Original", cat: "all", params: { ...DEFAULT_PARAMS } },
-        // Camera Color Science
-        { id: "hasselblad-hncs", name: "Hasselblad HNCS", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 12, highlights: -16, shadows: 18, fade: 2, temp: 3, tint: 1, vibrance: 10, saturation: 2, shadowHue: 205, shadowAmt: 6, highlightHue: 40, highlightAmt: 8, sharpen: 22 } },
-        { id: "hasselblad-xpan", name: "Hasselblad XPan", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 22, highlights: -18, shadows: 10, fade: 6, temp: -4, tint: 2, vibrance: 8, saturation: -8, shadowHue: 204, shadowAmt: 18, highlightHue: 42, highlightAmt: 14, vignette: 22, grain: 14, sharpen: 20 } },
-        { id: "leica-classic", name: "Leica Classic", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -2, contrast: 28, highlights: -14, shadows: -10, fade: 4, temp: 6, tint: 4, vibrance: 14, saturation: 4, shadowHue: 210, shadowAmt: 14, highlightHue: 26, highlightAmt: 18, vignette: 28, grain: 10, sharpen: 24 } },
-        { id: "leica-eternal", name: "Leica Eternal", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 6, highlights: -22, shadows: 22, fade: 16, temp: 6, tint: -2, vibrance: -2, saturation: -16, shadowHue: 196, shadowAmt: 16, highlightHue: 38, highlightAmt: 20, vignette: 14, grain: 12 } },
-        { id: "ricoh-gr-positive", name: "Ricoh GR Pos", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -4, contrast: 34, highlights: -10, shadows: -14, fade: 6, temp: -8, tint: -4, vibrance: 18, saturation: 4, shadowHue: 194, shadowAmt: 24, highlightHue: 44, highlightAmt: 14, vignette: 24, grain: 18, sharpen: 28 } },
-        // Iconic Film Stocks
-        { id: "kodak-portra-400", name: "Portra 400", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 10, contrast: 6, highlights: -18, shadows: 22, fade: 12, temp: 12, tint: 5, vibrance: 10, saturation: -6, shadowHue: 180, shadowAmt: 10, highlightHue: 38, highlightAmt: 24, grain: 16, sharpen: 10 } },
-        { id: "kodak-gold-200", name: "Gold 200", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 12, highlights: -14, shadows: 14, fade: 10, temp: 22, tint: 4, vibrance: 18, saturation: 4, shadowHue: 42, shadowAmt: 12, highlightHue: 44, highlightAmt: 34, vignette: 14, grain: 22 } },
-        { id: "cinestill-800t", name: "CineStill 800T", cat: "film", params: { ...DEFAULT_PARAMS, exposure: -2, contrast: 22, highlights: 6, shadows: 8, fade: 6, temp: -22, tint: 8, vibrance: 20, saturation: 4, shadowHue: 196, shadowAmt: 42, highlightHue: 24, highlightAmt: 28, vignette: 26, grain: 26, chromaShift: 18 } },
-        { id: "fuji-velvia-50", name: "Velvia 50", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 0, contrast: 28, highlights: -8, shadows: -8, fade: 0, temp: -2, tint: 6, vibrance: 32, saturation: 22, shadowHue: 215, shadowAmt: 14, highlightHue: 36, highlightAmt: 14, vignette: 18, sharpen: 24 } },
-        { id: "fuji-classic", name: "Classic Chrome", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 14, highlights: -10, shadows: 10, fade: 8, temp: -10, tint: -8, vibrance: 16, saturation: -6, shadowHue: 178, shadowAmt: 26, highlightHue: 52, highlightAmt: 12, grain: 12, sharpen: 14 } },
-        { id: "vintage-kodak", name: "Vintage Kodak", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 10, highlights: -18, shadows: 18, fade: 20, temp: 18, tint: 6, vibrance: 12, saturation: -10, shadowHue: 175, shadowAmt: 14, highlightHue: 44, highlightAmt: 34, vignette: 20, grain: 34 } },
+        // Camera Looks
+        { id: "hasselblad-hncs", name: "True Color Natural", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 12, highlights: -16, shadows: 18, fade: 2, temp: 3, tint: 1, vibrance: 10, saturation: 2, shadowHue: 205, shadowAmt: 6, highlightHue: 40, highlightAmt: 8, sharpen: 22 } },
+        { id: "hasselblad-xpan", name: "Panorama Film", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 22, highlights: -18, shadows: 10, fade: 6, temp: -4, tint: 2, vibrance: 8, saturation: -8, shadowHue: 204, shadowAmt: 18, highlightHue: 42, highlightAmt: 14, vignette: 22, grain: 14, sharpen: 20 } },
+        { id: "leica-classic", name: "Classic Reportage", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -2, contrast: 28, highlights: -14, shadows: -10, fade: 4, temp: 6, tint: 4, vibrance: 14, saturation: 4, shadowHue: 210, shadowAmt: 14, highlightHue: 26, highlightAmt: 18, vignette: 28, grain: 10, sharpen: 24 } },
+        { id: "leica-eternal", name: "Eternal Soft", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 6, highlights: -22, shadows: 22, fade: 16, temp: 6, tint: -2, vibrance: -2, saturation: -16, shadowHue: 196, shadowAmt: 16, highlightHue: 38, highlightAmt: 20, vignette: 14, grain: 12 } },
+        { id: "ricoh-gr-positive", name: "Street Positive", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -4, contrast: 34, highlights: -10, shadows: -14, fade: 6, temp: -8, tint: -4, vibrance: 18, saturation: 4, shadowHue: 194, shadowAmt: 24, highlightHue: 44, highlightAmt: 14, vignette: 24, grain: 18, sharpen: 28 } },
+        // Film Looks
+        { id: "kodak-portra-400", name: "Soft Portrait 400", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 10, contrast: 6, highlights: -18, shadows: 22, fade: 12, temp: 12, tint: 5, vibrance: 10, saturation: -6, shadowHue: 180, shadowAmt: 10, highlightHue: 38, highlightAmt: 24, grain: 16, sharpen: 10 } },
+        { id: "kodak-gold-200", name: "Warm Gold 200", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 12, highlights: -14, shadows: 14, fade: 10, temp: 22, tint: 4, vibrance: 18, saturation: 4, shadowHue: 42, shadowAmt: 12, highlightHue: 44, highlightAmt: 34, vignette: 14, grain: 22 } },
+        { id: "cinestill-800t", name: "Tungsten Night 800", cat: "film", params: { ...DEFAULT_PARAMS, exposure: -2, contrast: 22, highlights: 6, shadows: 8, fade: 6, temp: -22, tint: 8, vibrance: 20, saturation: 4, shadowHue: 196, shadowAmt: 42, highlightHue: 24, highlightAmt: 28, vignette: 26, grain: 26, chromaShift: 18 } },
+        { id: "fuji-velvia-50", name: "Vivid Slide 50", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 0, contrast: 28, highlights: -8, shadows: -8, fade: 0, temp: -2, tint: 6, vibrance: 32, saturation: 22, shadowHue: 215, shadowAmt: 14, highlightHue: 36, highlightAmt: 14, vignette: 18, sharpen: 24 } },
+        { id: "fuji-classic", name: "Classic Matte", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 14, highlights: -10, shadows: 10, fade: 8, temp: -10, tint: -8, vibrance: 16, saturation: -6, shadowHue: 178, shadowAmt: 26, highlightHue: 52, highlightAmt: 12, grain: 12, sharpen: 14 } },
+        { id: "vintage-kodak", name: "Vintage Warm Film", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 10, highlights: -18, shadows: 18, fade: 20, temp: 18, tint: 6, vibrance: 12, saturation: -10, shadowHue: 175, shadowAmt: 14, highlightHue: 44, highlightAmt: 34, vignette: 20, grain: 34 } },
         // Editorial & Cinema
         { id: "teal-orange", name: "Teal & Orange", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 22, highlights: -14, shadows: 14, fade: 4, temp: 10, tint: 3, vibrance: 24, saturation: 4, shadowHue: 188, shadowAmt: 38, highlightHue: 32, highlightAmt: 34, vignette: 16, sharpen: 16 } },
-        { id: "vsco-a6", name: "VSCO A6", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 12, contrast: 4, highlights: -16, shadows: 24, fade: 22, temp: 8, tint: 4, vibrance: 8, saturation: -14, shadowHue: 192, shadowAmt: 12, highlightHue: 40, highlightAmt: 22, grain: 14 } },
+        { id: "vsco-a6", name: "Faded Soft Editorial", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 12, contrast: 4, highlights: -16, shadows: 24, fade: 22, temp: 8, tint: 4, vibrance: 8, saturation: -14, shadowHue: 192, shadowAmt: 12, highlightHue: 40, highlightAmt: 22, grain: 14 } },
         { id: "clean-cream", name: "Clean Cream", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 14, contrast: -4, highlights: -12, shadows: 24, fade: 8, temp: 8, tint: 4, vibrance: 14, saturation: -4, shadowHue: 40, shadowAmt: 8, highlightHue: 38, highlightAmt: 14, sharpen: 18 } },
         { id: "cinema-amber", name: "Cinema Amber", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 18, highlights: -22, shadows: 16, fade: 12, temp: 24, tint: -2, vibrance: 14, saturation: -6, shadowHue: 198, shadowAmt: 22, highlightHue: 38, highlightAmt: 40, vignette: 26, grain: 18 } },
         { id: "moody-editorial", name: "Moody Edit", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: -8, contrast: 26, highlights: -26, shadows: -10, fade: 16, temp: -6, tint: 2, vibrance: -6, saturation: -24, shadowHue: 206, shadowAmt: 28, highlightHue: 36, highlightAmt: 18, vignette: 32, grain: 20, sharpen: 12 } },
-        { id: "golden-hour", name: "Golden Hour", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 10, contrast: 12, highlights: -14, shadows: 20, fade: 6, temp: 34, tint: 8, vibrance: 22, saturation: 4, shadowHue: 28, shadowAmt: 14, highlightHue: 40, highlightAmt: 42, vignette: 14 } },
+        { id: "golden-hour", name: "Golden Hour", cat: "editorial", mood: ["warm","soft"], leak: 0.35, params: { ...DEFAULT_PARAMS, exposure: 10, contrast: 12, highlights: -14, shadows: 20, fade: 6, temp: 34, tint: 8, vibrance: 22, saturation: 4, shadowHue: 28, shadowAmt: 14, highlightHue: 40, highlightAmt: 42, vignette: 14 } },
         { id: "pastel-dream", name: "Pastel Dream", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: 12, contrast: -16, highlights: -10, shadows: 28, fade: 22, temp: -4, tint: 14, vibrance: 12, saturation: -14, shadowHue: 215, shadowAmt: 18, highlightHue: 332, highlightAmt: 22 } },
         { id: "cyber-neon", name: "Cyber Neon", cat: "editorial", params: { ...DEFAULT_PARAMS, exposure: -4, contrast: 30, highlights: 6, shadows: -12, fade: 4, temp: -22, tint: 26, vibrance: 32, saturation: 10, shadowHue: 190, shadowAmt: 55, highlightHue: 315, highlightAmt: 48, vignette: 34, chromaShift: 28 } },
         // Black & White
-        { id: "leica-monochrom", name: "Leica Mono", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 46, highlights: 8, shadows: -16, fade: 0, saturation: -100, vignette: 26, grain: 12, sharpen: 30 } },
-        { id: "ilford-hp5", name: "Ilford HP5", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 24, highlights: -14, shadows: 12, fade: 14, saturation: -100, vignette: 18, grain: 38, sharpen: 16 } },
+        { id: "leica-monochrom", name: "Reportage Mono", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 46, highlights: 8, shadows: -16, fade: 0, saturation: -100, vignette: 26, grain: 12, sharpen: 30 } },
+        { id: "ilford-hp5", name: "Grainy Mono 400", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 24, highlights: -14, shadows: 12, fade: 14, saturation: -100, vignette: 18, grain: 38, sharpen: 16 } },
         { id: "noir-400", name: "Noir 400", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 0, contrast: 42, highlights: 10, shadows: -18, fade: 8, saturation: -100, vignette: 34, grain: 38, sharpen: 24 } },
-        { id: "silver-matte", name: "Silver Matte", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: -4, highlights: -16, shadows: 20, fade: 28, saturation: -100, shadowHue: 210, shadowAmt: 10, grain: 22, vignette: 12 } }
+        { id: "silver-matte", name: "Silver Matte", cat: "bw", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: -4, highlights: -16, shadows: 20, fade: 28, saturation: -100, shadowHue: 210, shadowAmt: 10, grain: 22, vignette: 12 } },
+        // Generic look pack (Fase 1, parameter sendiri, efek prosedural)
+        { id: "disposable-98", name: "Disposable 98", cat: "film", mood: ["film","night"], leak: 0.55, dateStamp: true, params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 22, highlights: -8, shadows: 8, fade: 6, temp: 18, tint: 4, vibrance: 14, saturation: 14, vignette: 42, grain: 38, chromaShift: 10 } },
+        { id: "ccd-night", name: "CCD Night", cat: "editorial", mood: ["night"], params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 28, highlights: 4, shadows: 6, temp: -8, tint: 10, vibrance: 20, saturation: 26, shadowHue: 210, shadowAmt: 20, vignette: 30, grain: 24, sharpen: 18 } },
+        { id: "soft-fade", name: "Soft Fade", cat: "editorial", mood: ["soft","film"], params: { ...DEFAULT_PARAMS, exposure: 8, contrast: -14, highlights: -16, shadows: 20, fade: 34, temp: 6, tint: 2, saturation: -12, vignette: 10, grain: 20 } },
+        { id: "warm-portrait", name: "Warm Portrait", cat: "editorial", mood: ["warm","soft"], params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 4, highlights: -18, shadows: 18, fade: 8, temp: 16, tint: 8, vibrance: 8, saturation: 8, vignette: 14, grain: 10, sharpen: 12 } },
+        { id: "mono-grain", name: "Mono Grain", cat: "bw", mood: ["mono","film"], params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 24, highlights: 6, shadows: -8, fade: 6, saturation: -100, vignette: 36, grain: 46, sharpen: 16 } }
       ];
+
+      const PRESET_MOODS = {
+        "hasselblad-hncs": ["soft"], "hasselblad-xpan": ["film","soft"],
+        "leica-classic": ["film"], "leica-eternal": ["soft","film"],
+        "ricoh-gr-positive": ["film","night"], "kodak-portra-400": ["warm","soft","film"],
+        "kodak-gold-200": ["warm","film"], "cinestill-800t": ["night","film"],
+        "fuji-velvia-50": ["film"], "fuji-classic": ["soft","film"],
+        "vintage-kodak": ["warm","film"], "teal-orange": ["warm","night"],
+        "vsco-a6": ["soft","film"], "clean-cream": ["warm","soft"],
+        "cinema-amber": ["warm","film"], "moody-editorial": ["night","soft"],
+        "pastel-dream": ["soft"], "cyber-neon": ["night"],
+        "leica-monochrom": ["mono"], "ilford-hp5": ["mono","film"],
+        "noir-400": ["mono","night"], "silver-matte": ["mono","soft"]
+      };
+      for (const p of BUILTIN_PRESETS) if (!p.mood) p.mood = PRESET_MOODS[p.id] || [];
 
       // State
       let originalImage = null;
@@ -1562,6 +1635,15 @@
       let currentParams = { ...defaultTealOrange.params };
       let presetStrength = 100;
       let customPresets = loadCustomPresets();
+      let currentMoodFilter = "";
+      let batchView = "list";
+      let exportSizePresetId = "full";
+      let baseLeak = 0;
+      let baseDateStamp = false;
+      const CP = (typeof ChromaPlus !== "undefined") ? ChromaPlus : null;
+      const library = CP ? CP.createLibrary() : {
+        toggleFavorite: () => [], favorites: () => [], pushRecent: () => [], recent: () => [], byMood: () => []
+      };
 
       // Mobile Dock State
       let mobileTab = "presets";
@@ -1629,6 +1711,14 @@
       const strengthSlider = document.getElementById("strengthSlider");
       const valStrength = document.getElementById("val-strength");
       const categoryPillsDesktop = document.getElementById("categoryPillsDesktop");
+      const moodPillsDesktop = document.getElementById("moodPillsDesktop");
+      const forThisPhotoBtn = document.getElementById("forThisPhotoBtn");
+      const suggestRowDesktop = document.getElementById("suggestRowDesktop");
+      const copyRecipeBtn = document.getElementById("copyRecipeBtn");
+      const importRecipeBtn = document.getElementById("importRecipeBtn");
+      const exportSizePreset = document.getElementById("exportSizePreset");
+      const batchGridBtn = document.getElementById("batchGridBtn");
+      const batchExportSize = document.getElementById("batchExportSize");
       const builtinPresetsGrid = document.getElementById("builtinPresetsGrid");
       const customPresetsGrid = document.getElementById("customPresetsGrid");
       const customEmptyHint = document.getElementById("customEmptyHint");
@@ -1692,7 +1782,9 @@
           base: basePresetParams,
           presetId: currentPresetId,
           strength: presetStrength,
-          frame: currentFrame
+          frame: currentFrame,
+          leak: baseLeak,
+          dateStamp: baseDateStamp
         });
         if (history[historyIndex] === snap) return;
         history = history.slice(0, historyIndex + 1);
@@ -1711,6 +1803,8 @@
         currentPresetId = s.presetId;
         presetStrength = s.strength;
         currentFrame = s.frame || "none";
+        baseLeak = s.leak || 0;
+        baseDateStamp = Boolean(s.dateStamp);
         updateFrameUI();
         syncAllUI();
         scheduleRender();
@@ -1963,14 +2057,47 @@
       // ===== Presets Helpers =====
       const getAllPresets = () => [...BUILTIN_PRESETS, ...customPresets];
       function getFilteredPresets() {
+        if (currentMoodFilter === "favorites") {
+          const favs = library.favorites();
+          return getAllPresets().filter((p) => favs.includes(p.id));
+        }
+        if (currentMoodFilter === "recent") {
+          const map = new Map(getAllPresets().map((p) => [p.id, p]));
+          return library.recent().map((id) => map.get(id)).filter(Boolean);
+        }
+        if (currentMoodFilter) {
+          return BUILTIN_PRESETS.filter((p) => (p.mood || []).includes(currentMoodFilter));
+        }
         if (currentCategory === "mine") return customPresets;
         if (currentCategory === "all") return BUILTIN_PRESETS;
         return BUILTIN_PRESETS.filter((p) => p.id === "original" || p.cat === currentCategory);
       }
 
+      const MOOD_FILTERS = [
+        { id: "", label: "All moods" }, { id: "warm", label: "Warm" },
+        { id: "soft", label: "Soft" }, { id: "film", label: "Film" },
+        { id: "night", label: "Night" }, { id: "mono", label: "Mono" },
+        { id: "favorites", label: "★ Fav" }, { id: "recent", label: "Recent" }
+      ];
+      function renderMoodPills(container, onSelect) {
+        if (!container) return;
+        container.innerHTML = "";
+        for (const m of MOOD_FILTERS) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cat-pill" + (m.id === currentMoodFilter ? " active" : "");
+          btn.textContent = m.label;
+          btn.addEventListener("click", () => { currentMoodFilter = m.id; onSelect(); });
+          container.appendChild(btn);
+        }
+      }
+
       function applyPreset(preset, keepStrength = false) {
         currentPresetId = preset.id;
         basePresetParams = { ...DEFAULT_PARAMS, ...preset.params };
+        baseLeak = preset.leak || 0;
+        baseDateStamp = Boolean(preset.dateStamp);
+        library.pushRecent(preset.id);
         if (!keepStrength) presetStrength = 100;
         blendWithStrength();
         presetStatusLabel.textContent = preset.name;
@@ -2032,6 +2159,20 @@
         title.style.textOverflow = "ellipsis";
         labelRow.appendChild(title);
 
+        const fav = document.createElement("button");
+        fav.type = "button";
+        const isFav = library.favorites().includes(preset.id);
+        fav.className = "preset-fav" + (isFav ? " on" : "");
+        fav.textContent = isFav ? "★" : "☆";
+        fav.title = "Favorite";
+        fav.addEventListener("click", (e) => {
+          e.stopPropagation();
+          library.toggleFavorite(preset.id);
+          renderPresetGrids();
+          if (mobileTab === "presets") renderMobileTray();
+        });
+        labelRow.appendChild(fav);
+
         if (isCustom) {
           const del = document.createElement("button");
           del.type = "button";
@@ -2059,14 +2200,22 @@
           renderPresetGrids();
           if (mobileTab === "presets") renderMobileTray();
         });
+        renderMoodPills(moodPillsDesktop, () => {
+          renderPresetGrids();
+          if (mobileTab === "presets") renderMobileTray();
+        });
 
         builtinPresetsGrid.innerHTML = "";
-        const list = currentCategory === "mine" ? [] : getFilteredPresets();
-        for (const p of list) builtinPresetsGrid.appendChild(createPresetCard(p, false));
+        const special = Boolean(currentMoodFilter);
+        const list = (!special && currentCategory === "mine") ? [] : getFilteredPresets();
+        for (const p of list) builtinPresetsGrid.appendChild(createPresetCard(p, p.id.startsWith("custom-")));
+        if (special && !list.length) {
+          builtinPresetsGrid.innerHTML = `<div style="grid-column:1/-1; font-size:11px; color:var(--text-dim); padding:6px 2px;">${currentMoodFilter === "favorites" ? "Tap ☆ on a look to favorite it." : "Nothing here yet."}</div>`;
+        }
 
         customPresetsGrid.innerHTML = "";
-        customEmptyHint.style.display = customPresets.length ? "none" : "block";
-        for (const p of customPresets) customPresetsGrid.appendChild(createPresetCard(p, true));
+        customEmptyHint.style.display = (special || customPresets.length) ? "none" : "block";
+        if (!special) for (const p of customPresets) customPresetsGrid.appendChild(createPresetCard(p, true));
 
         renderAllThumbnails();
       }
@@ -2083,6 +2232,7 @@
           const out = ctx.createImageData(tw, th);
           applyChromaGrade(thumbSourceImageData, out, { ...DEFAULT_PARAMS, ...preset.params }, { fastThumb: true });
           ctx.putImageData(out, 0, 0);
+          if (CP && preset.leak) CP.drawLightLeak(ctx, tw, th, preset.leak, 98);
         });
       }
 
@@ -2212,6 +2362,18 @@
           const pills = document.createElement("div");
           pills.className = "cat-pills";
           renderCategoryPills(pills, renderMobileTray);
+          const moodPills = document.createElement("div");
+          moodPills.className = "cat-pills";
+          renderMoodPills(moodPills, renderMobileTray);
+          const suggestBtn = document.createElement("button");
+          suggestBtn.type = "button";
+          suggestBtn.className = "suggest-chip";
+          suggestBtn.style.margin = "0 12px";
+          suggestBtn.textContent = "✨ For This Photo";
+          const suggestRow = document.createElement("div");
+          suggestRow.className = "suggest-row";
+          suggestRow.style.padding = "0 12px";
+          suggestBtn.addEventListener("click", () => renderSuggestions(suggestRow));
 
           const strengthBar = document.createElement("div");
           strengthBar.className = "mobile-strength-bar";
@@ -2243,7 +2405,7 @@
             }
           }
 
-          mobileTray.append(pills, strengthBar, strip);
+          mobileTray.append(pills, moodPills, suggestBtn, suggestRow, strengthBar, strip);
           setTimeout(renderAllThumbnails, 0);
           return;
         }
@@ -2275,7 +2437,24 @@
           dlBtn.addEventListener("click", exportFullResolution);
           actRow.append(saveBtn, shareBtn, dlBtn);
 
-          wrap.append(fLabel, fRow, actRow);
+          const sizeSel = document.createElement("select");
+          sizeSel.className = "select";
+          sizeSel.setAttribute("aria-label", "Export size");
+          sizeSel.innerHTML = `<option value="full">Full Size</option><option value="ig-45">Instagram 4:5 · 1080×1350</option><option value="square">Square 1:1 · 1080×1080</option><option value="story">Story 9:16 · 1080×1920</option>`;
+          sizeSel.value = exportSizePresetId;
+          sizeSel.addEventListener("change", () => setExportSizePreset(sizeSel.value));
+
+          const recipeRow = document.createElement("div");
+          recipeRow.className = "export-actions-row";
+          const copyR = document.createElement("button");
+          copyR.className = "btn"; copyR.textContent = "Copy Recipe";
+          copyR.addEventListener("click", copyRecipeCode);
+          const importR = document.createElement("button");
+          importR.className = "btn"; importR.textContent = "Import Recipe";
+          importR.addEventListener("click", importRecipeCode);
+          recipeRow.append(copyR, importR);
+
+          wrap.append(fLabel, fRow, sizeSel, actRow, recipeRow);
           mobileTray.appendChild(wrap);
           return;
         }
@@ -2386,6 +2565,11 @@
         const out = previewCtx.createImageData(previewSourceImageData.width, previewSourceImageData.height);
         applyChromaGrade(previewSourceImageData, out, p);
         previewCtx.putImageData(out, 0, 0);
+        if (CP && !holdingBefore) {
+          const w = previewSourceImageData.width, h = previewSourceImageData.height;
+          if (baseLeak) CP.drawLightLeak(previewCtx, w, h, baseLeak * presetStrength / 100, 98);
+          if (baseDateStamp && presetStrength > 0) CP.drawDateStamp(previewCtx, w, h);
+        }
         if (showHistogram) renderHistogram(out);
       }
 
@@ -2430,6 +2614,7 @@
           setTimeout(fitCanvasDisplay, 80);
         });
         scheduleRender();
+        renderSuggestions(suggestRowDesktop, true);
       }
 
       // Clean minimalist studio color-grading swatch solely for preset thumbnails before a photo is opened
@@ -2472,30 +2657,127 @@
         img.src = url;
       }
 
+      function setExportSizePreset(id) {
+        exportSizePresetId = id || "full";
+        if (exportSizePreset) exportSizePreset.value = exportSizePresetId;
+        if (batchExportSize) batchExportSize.value = exportSizePresetId;
+        updateExportFilename();
+      }
+      function exportTarget(sw, sh, frame) {
+        if (exportSizePresetId !== "full" && CP) {
+          const t = CP.exportSize(sw, sh, exportSizePresetId);
+          return { w: t.w, h: t.h, scaled: false, crop: true, aspect: t.aspect };
+        }
+        const c = cappedExportSize(sw, sh, frame);
+        return { w: c.w, h: c.h, scaled: c.scaled, crop: false };
+      }
+      function drawSource(ctx, img, sw, sh, ew, eh, crop, aspect) {
+        if (!crop) { ctx.drawImage(img, 0, 0, ew, eh); return; }
+        let cw = sw, ch = Math.round(sw / aspect);
+        if (ch > sh) { ch = sh; cw = Math.round(sh * aspect); }
+        ctx.drawImage(img, Math.round((sw - cw) / 2), Math.round((sh - ch) / 2), cw, ch, 0, 0, ew, eh);
+      }
+      function drawLookEffects(ctx, w, h, leak, dateStamp, strength) {
+        if (!CP) return;
+        if (leak) CP.drawLightLeak(ctx, w, h, leak * (strength == null ? 100 : strength) / 100, 98);
+        if (dateStamp && (strength == null || strength > 0)) CP.drawDateStamp(ctx, w, h);
+      }
+
+      // ===== For This Photo (heuristik histogram lokal) =====
+      function photoStats() {
+        if (!previewSourceImageData) return null;
+        const d = previewSourceImageData.data;
+        let sum = 0, sumSq = 0, satSum = 0, count = 0;
+        for (let i = 0; i < d.length; i += 48) {
+          const luma = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+          sum += luma; sumSq += luma * luma;
+          satSum += Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+          count++;
+        }
+        if (!count) return null;
+        const mean = sum / count;
+        return { brightness: mean, contrast: Math.sqrt(Math.max(0, sumSq / count - mean * mean)), saturation: satSum / count };
+      }
+      function renderSuggestions(container, silent) {
+        if (!container) return;
+        const stats = photoStats();
+        if (!stats || !CP) { if (!silent) showToast("Open a photo first."); return; }
+        container.innerHTML = "";
+        for (const sug of CP.suggestLooks(stats)) {
+          const preset = getAllPresets().find((p) => p.id === sug.id);
+          if (!preset) continue;
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "suggest-chip";
+          chip.textContent = preset.name;
+          chip.addEventListener("click", () => applyPreset(preset, false));
+          container.appendChild(chip);
+        }
+      }
+
+      // ===== Recipe Code (share/import edit utuh) =====
+      async function copyRecipeCode() {
+        if (!CP) { showToast("Recipe unavailable."); return; }
+        const active = getAllPresets().find((p) => p.id === currentPresetId);
+        const code = CP.encodeRecipe({
+          name: active ? active.name : "My Recipe",
+          look: currentPresetId,
+          strength: presetStrength,
+          params: { ...basePresetParams, leak: baseLeak, dateStamp: baseDateStamp },
+          edit: { ...currentParams, leak: baseLeak, dateStamp: baseDateStamp }
+        });
+        try { await navigator.clipboard.writeText(code); showToast("Recipe code copied"); }
+        catch { window.prompt("Copy this recipe code:", code); }
+      }
+      function importRecipeCode() {
+        if (!CP) { showToast("Recipe unavailable."); return; }
+        const code = window.prompt("Paste recipe code (CHROMA1....):");
+        if (!code) return;
+        try {
+          const r = CP.decodeRecipe(code.trim());
+          basePresetParams = sanitizeParams(r.params);
+          baseLeak = r.params.leak || 0;
+          baseDateStamp = Boolean(r.params.dateStamp);
+          presetStrength = r.strength;
+          if (r.edit) currentParams = sanitizeParams(r.edit);
+          else blendWithStrength();
+          currentPresetId = getAllPresets().some((p) => p.id === r.look) ? r.look : "recipe-import";
+          presetStatusLabel.textContent = r.name;
+          library.pushRecent(currentPresetId);
+          syncAllUI();
+          updateExportFilename();
+          scheduleRender();
+          pushHistory();
+          showToast(`Recipe "${r.name}" applied — + Save to keep`);
+        } catch { showToast("Invalid recipe code."); }
+      }
+
       function updateExportFilename() {
         const extMap = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
         const ext = extMap[exportFormat.value] || "jpg";
         const active = getAllPresets().find((p) => p.id === currentPresetId);
         const safe = (active ? active.name : "Edit").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_&-]/g, "");
         const base = originalFileName === "Sample_Scene" ? "Chroma" : `${originalFileName}_Chroma`;
-        const full = `${base}_${safe}.${ext}`;
+        const sizeSuffix = exportSizePresetId !== "full" ? `_${exportSizePresetId}` : "";
+        const full = `${base}_${safe}${sizeSuffix}.${ext}`;
         exportPreviewName.textContent = full;
         return full;
       }
 
       function renderFullCanvasToBlob(cb) {
         if (!originalImage) return cb(null, "");
-        const { w: ew, h: eh, scaled } = cappedExportSize(originalWidth, originalHeight, currentFrame);
+        const { w: ew, h: eh, scaled, crop, aspect } = exportTarget(originalWidth, originalHeight, currentFrame);
         if (scaled) showToast(`Large photo exported at ${ew}×${eh} (canvas limit).`);
         const baseC = document.createElement("canvas");
         try {
           baseC.width = ew; baseC.height = eh;
           const bCtx = baseC.getContext("2d", { willReadFrequently: true });
-          bCtx.drawImage(originalImage, 0, 0, ew, eh);
+          drawSource(bCtx, originalImage, originalWidth, originalHeight, ew, eh, crop, aspect);
           const srcData = bCtx.getImageData(0, 0, ew, eh);
           const dstData = bCtx.createImageData(ew, eh);
           applyChromaGrade(srcData, dstData, currentParams);
           bCtx.putImageData(dstData, 0, 0);
+          drawLookEffects(bCtx, ew, eh, baseLeak, baseDateStamp, presetStrength);
         } catch { releaseCanvas(baseC); return cb(null, ""); }
 
         let outCanvas = baseC;
@@ -2568,6 +2850,8 @@
         item.presetId = currentPresetId;
         item.strength = presetStrength;
         item.frame = currentFrame;
+        item.leak = baseLeak;
+        item.dateStamp = baseDateStamp;
       }
 
       // Batch items keep only the File + object URL; the full-res Image is
@@ -2599,6 +2883,8 @@
         currentPresetId = item.presetId;
         presetStrength = item.strength;
         currentFrame = item.frame || "none";
+        baseLeak = item.leak || 0;
+        baseDateStamp = Boolean(item.dateStamp);
         const activePreset = getAllPresets().find((p) => p.id === currentPresetId);
         presetStatusLabel.textContent = activePreset ? activePreset.name : "Custom";
         try { await ensureItemImage(item); } catch { showToast(`Could not decode ${item.name}`); return; }
@@ -2641,6 +2927,8 @@
             presetId: currentPresetId,
             strength: presetStrength,
             frame: currentFrame,
+            leak: baseLeak,
+            dateStamp: baseDateStamp,
             status: "ready"
           });
           activeBatchIndex = 0;
@@ -2655,7 +2943,9 @@
           base: { ...basePresetParams },
           presetId: currentPresetId,
           strength: presetStrength,
-          frame: currentFrame
+          frame: currentFrame,
+          leak: baseLeak,
+          dateStamp: baseDateStamp
         };
 
         // Sequential load: deterministic order, failures counted (bugs 2+3).
@@ -2683,7 +2973,7 @@
                 thumbUrl: tc.toDataURL("image/jpeg", 0.72),
                 params: { ...baseLook.params }, base: { ...baseLook.base },
                 presetId: baseLook.presetId, strength: baseLook.strength,
-                frame: baseLook.frame, status: "ready"
+                frame: baseLook.frame, leak: baseLook.leak, dateStamp: baseLook.dateStamp, status: "ready"
               });
               releaseCanvas(tc);
               img.src = ""; // release decoded full-res bitmap
@@ -2710,12 +3000,39 @@
           item.presetId = currentPresetId;
           item.strength = presetStrength;
           item.frame = currentFrame;
+          item.leak = baseLeak;
+          item.dateStamp = baseDateStamp;
           item.status = "ready";
         }
         updateBatchUI();
         haptic();
         const presetName = (getAllPresets().find((p) => p.id === currentPresetId) || {}).name || "Current Look";
         showToast(`Applied "${presetName}" to all ${batchItems.length} photos`);
+      }
+
+      function gradedThumb(item, cb) {
+        const key = JSON.stringify(item.params) + "|" + (item.leak || 0);
+        if (item._gridKey === key && item._gridThumb) { cb(item._gridThumb); return; }
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const c = document.createElement("canvas");
+            c.width = 96; c.height = 96;
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, 96, 96);
+            const src = ctx.getImageData(0, 0, 96, 96);
+            const out = ctx.createImageData(96, 96);
+            applyChromaGrade(src, out, { ...DEFAULT_PARAMS, ...item.params }, { fastThumb: true });
+            ctx.putImageData(out, 0, 0);
+            if (CP && item.leak) CP.drawLightLeak(ctx, 96, 96, item.leak, 98);
+            item._gridKey = key;
+            item._gridThumb = c.toDataURL("image/jpeg", 0.78);
+            releaseCanvas(c);
+            cb(item._gridThumb);
+          } catch { cb(null); }
+        };
+        img.onerror = () => cb(null);
+        img.src = item.thumbUrl;
       }
 
       function updateBatchUI() {
@@ -2742,10 +3059,29 @@
           batchStrip.appendChild(el);
         });
 
-        // Batch modal list
+        // Batch modal list / grid 3x3 feed preview
+        batchList.classList.toggle("grid-mode", batchView === "grid");
+        if (batchGridBtn) batchGridBtn.textContent = batchView === "grid" ? "List" : "Grid 3×3";
         batchList.innerHTML = "";
         if (!count) {
           batchList.innerHTML = `<div style="text-align:center; padding:28px 12px; color:var(--text-dim); font-size:12px;">No photos in batch queue yet.<br/>Tap <b>+ Add Photos</b> to select 10+ photos at once.</div>`;
+          return;
+        }
+        if (batchView === "grid") {
+          batchItems.forEach((item, idx) => {
+            const cell = document.createElement("div");
+            cell.className = "grid-cell" + (idx === activeBatchIndex ? " active" : "");
+            const img = document.createElement("img");
+            img.alt = "";
+            img.src = item.thumbUrl;
+            gradedThumb(item, (url) => { if (url) img.src = url; });
+            const badge = document.createElement("span");
+            badge.className = "grid-idx";
+            badge.textContent = idx + 1;
+            cell.append(img, badge);
+            cell.addEventListener("click", () => selectBatchItem(idx));
+            batchList.appendChild(cell);
+          });
           return;
         }
         batchItems.forEach((item, idx) => {
@@ -2792,16 +3128,17 @@
 
       async function renderItemToBlob(item) {
         const img = await ensureItemImage(item);
-        const { w: ew, h: eh } = cappedExportSize(item.width, item.height, item.frame);
+        const { w: ew, h: eh, crop, aspect } = exportTarget(item.width, item.height, item.frame);
         const baseC = document.createElement("canvas");
         try {
           baseC.width = ew; baseC.height = eh;
           const bCtx = baseC.getContext("2d", { willReadFrequently: true });
-          bCtx.drawImage(img, 0, 0, ew, eh);
+          drawSource(bCtx, img, item.width, item.height, ew, eh, crop, aspect);
           const srcData = bCtx.getImageData(0, 0, ew, eh);
           const dstData = bCtx.createImageData(ew, eh);
           applyChromaGrade(srcData, dstData, item.params);
           bCtx.putImageData(dstData, 0, 0);
+          drawLookEffects(bCtx, ew, eh, item.leak || 0, Boolean(item.dateStamp), item.strength);
         } catch (e) { releaseCanvas(baseC); throw e; }
         finally { if (batchItems[activeBatchIndex] !== item) releaseItemImage(item); }
 
@@ -2825,7 +3162,8 @@
         const ext = extMap[mime] || "jpg";
         const baseName = item.name.replace(/\.[^.]+$/, "");
         const pName = ((getAllPresets().find((p) => p.id === item.presetId) || {}).name || "Edit").replace(/\s+/g, "_").replace(/[^a-zA-Z0-9_&-]/g, "");
-        const filename = `${baseName}_Chroma_${pName}.${ext}`;
+        const sizeSuffix = exportSizePresetId !== "full" ? `_${exportSizePresetId}` : "";
+        const filename = `${baseName}_Chroma_${pName}${sizeSuffix}.${ext}`;
         const blob = await new Promise((resolve) => outCanvas.toBlob(resolve, mime, mime === "image/png" ? undefined : quality));
         releaseCanvas(outCanvas);
         return { blob, filename };
@@ -2884,6 +3222,15 @@
       batchAddBtn.addEventListener("click", () => fileInput.click());
       batchApplyAllBtn.addEventListener("click", applyCurrentLookToAll);
       batchExportAllBtn.addEventListener("click", exportBatchAll);
+      batchGridBtn.addEventListener("click", () => {
+        batchView = batchView === "grid" ? "list" : "grid";
+        updateBatchUI();
+      });
+      exportSizePreset.addEventListener("change", () => setExportSizePreset(exportSizePreset.value));
+      batchExportSize.addEventListener("change", () => setExportSizePreset(batchExportSize.value));
+      forThisPhotoBtn.addEventListener("click", () => renderSuggestions(suggestRowDesktop));
+      copyRecipeBtn.addEventListener("click", copyRecipeCode);
+      importRecipeBtn.addEventListener("click", importRecipeCode);
       batchCancelExportBtn.addEventListener("click", () => { batchCancelRequested = true; });
       batchClearBtn.addEventListener("click", () => {
         if (batchRunning) return;
@@ -2930,7 +3277,7 @@
       });
       exportQuality.addEventListener("input", () => { valQuality.textContent = `${exportQuality.value}%`; });
 
-      // Press-and-hold directly ON THE PHOTO to peek Original (Lightroom Mobile / VSCO gesture!)
+      // Press-and-hold directly ON THE PHOTO to peek Original (before/after)
       let holdTimer = null;
       const startBefore = () => {
         if (splitMode) return;
@@ -3032,7 +3379,7 @@
       const commitSavePreset = () => {
         const name = presetNameInput.value.trim();
         if (!name) return;
-        const p = { id: `custom-${Date.now()}`, name, params: { ...currentParams } };
+        const p = { id: `custom-${Date.now()}`, name, params: { ...currentParams }, leak: baseLeak, dateStamp: baseDateStamp };
         customPresets.push(p);
         saveCustomPresets();
         currentPresetId = p.id;
