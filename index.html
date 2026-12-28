@@ -1277,7 +1277,7 @@
       <div class="brand">
         <img class="brand-mark" src="./icon.svg" alt="Chroma Studio by Vive" />
         <span class="brand-name">Chroma Studio by Vive</span>
-        <span class="brand-badge" id="brandVerBadge">v1.13.0</span>
+        <span class="brand-badge" id="brandVerBadge">v1.14.0</span>
       </div>
 
       <div class="top-actions">
@@ -1422,7 +1422,7 @@
             <span><span class="kbd">S</span> Split</span>
             <span><span class="kbd">H</span> Histogram</span>
             <span><span class="kbd">⌘Z</span> Undo</span>
-            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.13.0 · b14</button>
+            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.14.0 · b15</button>
           </div>
         </footer>
       </section>
@@ -1453,9 +1453,10 @@
               <option value="image/png">PNG (.png)</option>
               <option value="image/webp">WebP (.webp)</option>
             </select>
-            <span class="slider-val" id="val-quality">92%</span>
+            <span class="slider-val" id="val-quality">96%</span>
           </div>
-          <input id="exportQuality" type="range" min="50" max="100" value="92" />
+          <input id="exportQuality" type="range" min="50" max="100" value="96" />
+          <div style="font-size:10px; color:var(--text-dim); text-align:center;" id="exportResNote">Full original resolution · JPG 96% / PNG lossless</div>
           <div style="display:flex; gap:8px;">
             <button class="btn" style="flex:1;" id="shareBtnDesktop">Share</button>
             <button class="btn btn-primary" style="flex:1.4;" id="exportBtnDesktop">Download</button>
@@ -1542,6 +1543,33 @@
     </div>
   </div>
 
+  <!-- Auto Enhance 3-Choice Modal -->
+  <div class="modal-backdrop" id="autoModal">
+    <div class="modal" style="max-width:360px;">
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <h3>Auto Enhance</h3>
+        <button class="icon-btn" id="closeAutoBtn" title="Close">
+          <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:-4px;">Pilih gaya koreksi otomatis sesuai kebutuhan foto:</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="info-card" data-auto-mode="natural" style="text-align:left; cursor:pointer; width:100%; margin:0;">
+          <div style="font-weight:700; color:var(--text); font-size:13px;">Natural</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">Seimbang &amp; akurat — aman untuk warna kulit dan foto sehari-hari.</div>
+        </button>
+        <button type="button" class="info-card" data-auto-mode="vibrant" style="text-align:left; cursor:pointer; width:100%; margin:0; border-color:rgba(245,158,11,0.35);">
+          <div style="font-weight:700; color:#fbbf24; font-size:13px;">Vibrant</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">Kontras &amp; warna lebih hidup — cocok untuk travel, makanan &amp; sosmed.</div>
+        </button>
+        <button type="button" class="info-card" data-auto-mode="bright" style="text-align:left; cursor:pointer; width:100%; margin:0; border-color:rgba(20,184,166,0.35);">
+          <div style="font-weight:700; color:#5eead4; font-size:13px;">Bright &amp; Airy</div>
+          <div style="font-size:11.5px; color:var(--text-muted);">Terang, bersih &amp; lembut — ideal untuk cafe, gelato, produk &amp; portrait.</div>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Info Modal: About, FAQ, Privacy, Terms, Changelog, Shortcuts -->
   <div class="modal-backdrop" id="infoModal">
     <div class="info-modal">
@@ -1551,7 +1579,7 @@
           <div>
             <div style="font-size:15px; font-weight:750; letter-spacing:-0.02em; display:flex; align-items:center;">
               Chroma Studio by Vive
-              <span class="info-ver-pill" id="infoVerPill">v1.13.0 · b14</span>
+              <span class="info-ver-pill" id="infoVerPill">v1.14.0 · b15</span>
             </div>
             <div style="font-size:11px; color:var(--text-dim);" id="infoBuildDate">Build 2026-12-29 · 100% Local &amp; Private</div>
           </div>
@@ -1594,8 +1622,8 @@
   <script>
     (() => {
       // ===== Centralized App Version & Build (bump together with sw.js & VERSION.json) =====
-      const APP_VERSION = "1.13.0";
-      const APP_BUILD = 14;
+      const APP_VERSION = "1.14.0";
+      const APP_BUILD = 15;
       const APP_BUILD_DATE = "2026-12-29";
       const VERSION_LABEL = `v${APP_VERSION} · b${APP_BUILD}`;
       window.CHROMA_APP_INFO = { version: APP_VERSION, build: APP_BUILD, buildDate: APP_BUILD_DATE };
@@ -1604,8 +1632,9 @@
       const MAX_PREVIEW_DIM = 1360;
       const THUMB_WIDTH = 150;
       const MAX_HISTORY = 30;
-      const MAX_EXPORT_PIXELS = 16000000; // stay under iOS Safari canvas area limit (~16.7MP)
-      const MAX_EXPORT_DIM = 8192;
+      const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const MAX_EXPORT_PIXELS = IS_IOS ? 16000000 : 50000000; // iOS Safari caps ~16.7MP; Desktop/Android allow up to 50MP full res
+      const MAX_EXPORT_DIM = IS_IOS ? 8192 : 10000;
       const MAX_CUSTOM_PRESETS = 100;
       const MAX_BATCH_ITEMS = 30;
 
@@ -2182,8 +2211,14 @@
         histogramCtx.globalCompositeOperation = "source-over";
       }
 
-      // Smart Auto Enhance
-      function runAutoEnhance() {
+      // Smart Auto Enhance (3 choices: natural | vibrant | bright)
+      const autoModal = document.getElementById("autoModal");
+      const closeAutoBtn = document.getElementById("closeAutoBtn");
+      function openAutoModal() {
+        if (!previewSourceImageData) { showToast("Open a photo first."); return; }
+        autoModal.classList.add("show");
+      }
+      function runAutoEnhance(mode = "natural") {
         if (!previewSourceImageData) return;
         const d = previewSourceImageData.data;
         let sum = 0, count = 0;
@@ -2192,21 +2227,57 @@
           count++;
         }
         const avgLuma = sum / Math.max(1, count);
-        const expAdjust = Math.max(-24, Math.min(28, Math.round((128 - avgLuma) * 0.45)));
-        currentParams = {
-          ...currentParams,
-          exposure: expAdjust,
-          contrast: Math.min(30, currentParams.contrast + 12),
-          highlights: -14,
-          shadows: 14,
-          vibrance: Math.min(28, currentParams.vibrance + 14),
-          sharpen: Math.max(14, currentParams.sharpen)
-        };
+        const baseExp = Math.max(-24, Math.min(28, Math.round((128 - avgLuma) * 0.45)));
+
+        if (mode === "vibrant") {
+          currentParams = {
+            ...currentParams,
+            exposure: Math.max(-24, Math.min(30, baseExp + 2)),
+            contrast: Math.max(18, Math.min(36, currentParams.contrast + 18)),
+            highlights: -16,
+            shadows: 14,
+            vibrance: Math.max(20, Math.min(38, currentParams.vibrance + 22)),
+            saturation: Math.max(4, Math.min(18, currentParams.saturation + 6)),
+            sharpen: Math.max(20, currentParams.sharpen)
+          };
+          showToast("Auto: Vibrant ✨");
+        } else if (mode === "bright") {
+          currentParams = {
+            ...currentParams,
+            exposure: Math.max(-12, Math.min(36, Math.round((152 - avgLuma) * 0.48))),
+            contrast: Math.max(-6, Math.min(16, currentParams.contrast + 4)),
+            highlights: -18,
+            shadows: 24,
+            fade: Math.max(6, Math.min(14, currentParams.fade)),
+            temp: Math.max(4, Math.min(14, currentParams.temp + 6)),
+            vibrance: Math.max(10, Math.min(24, currentParams.vibrance + 10)),
+            sharpen: Math.max(14, currentParams.sharpen)
+          };
+          showToast("Auto: Bright & Airy ✨");
+        } else {
+          currentParams = {
+            ...currentParams,
+            exposure: Math.round(baseExp * 0.85),
+            contrast: Math.max(8, Math.min(22, currentParams.contrast + 10)),
+            highlights: -12,
+            shadows: 12,
+            vibrance: Math.max(8, Math.min(20, currentParams.vibrance + 10)),
+            sharpen: Math.max(12, currentParams.sharpen)
+          };
+          showToast("Auto: Natural ✨");
+        }
+        autoModal.classList.remove("show");
         syncAllUI();
         scheduleRender();
         pushHistory();
         haptic();
-        showToast("Auto Enhanced ✨");
+      }
+      if (closeAutoBtn) closeAutoBtn.addEventListener("click", () => autoModal.classList.remove("show"));
+      if (autoModal) {
+        autoModal.addEventListener("click", (e) => { if (e.target === autoModal) autoModal.classList.remove("show"); });
+        autoModal.querySelectorAll("[data-auto-mode]").forEach((btn) => {
+          btn.addEventListener("click", () => runAutoEnhance(btn.dataset.autoMode));
+        });
       }
 
       // ===== Presets Helpers =====
@@ -2975,6 +3046,8 @@
         try {
           baseC.width = ew; baseC.height = eh;
           const bCtx = baseC.getContext("2d", { willReadFrequently: true });
+          bCtx.imageSmoothingEnabled = true;
+          bCtx.imageSmoothingQuality = "high";
           drawSource(bCtx, originalImage, originalWidth, originalHeight, ew, eh, crop, aspect);
           const srcData = bCtx.getImageData(0, 0, ew, eh);
           const dstData = bCtx.createImageData(ew, eh);
@@ -3450,7 +3523,7 @@
         if (e.target.files?.length) handleFiles(e.target.files);
         e.target.value = "";
       });
-      autoBtn.addEventListener("click", runAutoEnhance);
+      autoBtn.addEventListener("click", openAutoModal);
       undoBtn.addEventListener("click", () => applyHistory(historyIndex - 1));
       redoBtn.addEventListener("click", () => applyHistory(historyIndex + 1));
       splitBtn.addEventListener("click", () => { splitMode = !splitMode; updateSplitUI(); haptic(); });
@@ -3569,7 +3642,7 @@
         if (e.code === "Space" && !e.repeat) { e.preventDefault(); startBefore(); }
         else if (e.key.toLowerCase() === "s") { splitMode = !splitMode; updateSplitUI(); }
         else if (e.key.toLowerCase() === "h") { histBtn.click(); }
-        else if (e.key.toLowerCase() === "a") { runAutoEnhance(); }
+        else if (e.key.toLowerCase() === "a") { openAutoModal(); }
         else if (e.key.toLowerCase() === "r") { applyPreset(BUILTIN_PRESETS[0], false); showToast("Reset to Original"); }
         else if (e.key.toLowerCase() === "o") { fileInput.click(); }
         else if (e.key.toLowerCase() === "b") { batchBtn.click(); }
@@ -4045,6 +4118,13 @@
           <p style="font-size:11.5px; color:var(--text-dim);">Kontak / saran / laporan bug: melalui kanal resmi <strong>vivegelato.id</strong>.</p>
         `,
         changelog: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.14.0 · Build #15 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li><strong>Auto Enhance 3 pilihan:</strong> <em>Natural</em>, <em>Vibrant</em>, dan <em>Bright &amp; Airy</em>.</li>
+              <li><strong>Kualitas export ditingkatkan:</strong> batas resolusi hingga <strong>50 MP</strong> di Desktop/Android (tetap aman 16 MP di iOS Safari), kualitas JPEG default <strong>96%</strong>, &amp; smoothing tinggi.</li>
+            </ul>
+          </div>
           <div class="info-card">
             <h4 style="margin-top:0;">v1.13.0 · Build #14 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
             <ul style="margin-bottom:0;">
