@@ -1,7 +1,7 @@
 {
-  "name": "Chroma Photo Studio",
-  "short_name": "Chroma Studio",
-  "description": "Pro browser-based photo color grading with Hasselblad, Leica, Kodak Portra, CineStill 800T, Teal & Orange, and custom presets. 100% local & private.",
+  "name": "Chroma Studio by Vive",
+  "short_name": "Chroma by Vive",
+  "description": "Chroma Studio by Vive — browser-based photo color grading with film looks, LUT .cube import, HSL, batch editing, and custom presets. 100% local & private.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

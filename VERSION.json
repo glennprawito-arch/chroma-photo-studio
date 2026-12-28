@@ -1,7 +1,7 @@
 {
-  "name": "Chroma Photo Studio",
-  "version": "1.12.0",
-  "build": 12,
+  "name": "Chroma Studio by Vive",
+  "version": "1.12.1",
+  "build": 13,
   "buildDate": "2026-12-29",
-  "cacheName": "chroma-photo-studio-v12"
+  "cacheName": "chroma-photo-studio-v13"
 }
