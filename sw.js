@@ -1,5 +1,5 @@
 // Bump CACHE_NAME together with APP_VERSION / APP_BUILD in index.html & VERSION.json
-const CACHE_NAME = "chroma-photo-studio-v17";
+const CACHE_NAME = "chroma-photo-studio-v18";
 const ASSETS = ["./", "./index.html", "./chroma-plus.js", "./chroma-fase2.js", "./manifest.json", "./VERSION.json", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
