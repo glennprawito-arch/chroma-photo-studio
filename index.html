@@ -1270,7 +1270,7 @@
       <div class="brand">
         <img class="brand-mark" src="./icon.svg" alt="Chroma Studio by Vive" />
         <span class="brand-name">Chroma Studio by Vive</span>
-        <span class="brand-badge" id="brandVerBadge">v1.15.2</span>
+        <span class="brand-badge" id="brandVerBadge">v1.15.3</span>
       </div>
 
       <div class="top-actions">
@@ -1414,7 +1414,7 @@
             <span><span class="kbd">S</span> Split</span>
             <span><span class="kbd">H</span> Histogram</span>
             <span><span class="kbd">⌘Z</span> Undo</span>
-            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.15.2 · b18</button>
+            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.15.3 · b19</button>
           </div>
         </footer>
       </section>
@@ -1571,7 +1571,7 @@
           <div>
             <div style="font-size:15px; font-weight:750; letter-spacing:-0.02em; display:flex; align-items:center;">
               Chroma Studio by Vive
-              <span class="info-ver-pill" id="infoVerPill">v1.15.2 · b18</span>
+              <span class="info-ver-pill" id="infoVerPill">v1.15.3 · b19</span>
             </div>
             <div style="font-size:11px; color:var(--text-dim);" id="infoBuildDate">Build 2026-12-29 · 100% Local &amp; Private</div>
           </div>
@@ -1614,9 +1614,9 @@
   <script>
     (() => {
       // ===== Centralized App Version & Build (bump together with sw.js & VERSION.json) =====
-      const APP_VERSION = "1.15.2";
-      const APP_BUILD = 18;
-      const APP_BUILD_DATE = "2026-12-29";
+      const APP_VERSION = "1.15.3";
+      const APP_BUILD = 19;
+      const APP_BUILD_DATE = "2026-12-30";
       const VERSION_LABEL = `v${APP_VERSION} · b${APP_BUILD}`;
       window.CHROMA_APP_INFO = { version: APP_VERSION, build: APP_BUILD, buildDate: APP_BUILD_DATE };
 
@@ -1751,6 +1751,7 @@
         { id: "leica-classic", name: "Classic Reportage", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -2, contrast: 28, highlights: -14, shadows: -10, fade: 4, temp: 6, tint: 4, vibrance: 14, saturation: 4, shadowHue: 210, shadowAmt: 14, highlightHue: 26, highlightAmt: 18, vignette: 28, grain: 10, sharpen: 24 } },
         { id: "leica-eternal", name: "Eternal Soft", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 4, contrast: 6, highlights: -22, shadows: 22, fade: 16, temp: 6, tint: -2, vibrance: -2, saturation: -16, shadowHue: 196, shadowAmt: 16, highlightHue: 38, highlightAmt: 20, vignette: 14, grain: 12 } },
         { id: "ricoh-gr-positive", name: "Street Positive", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: -4, contrast: 34, highlights: -10, shadows: -14, fade: 6, temp: -8, tint: -4, vibrance: 18, saturation: 4, shadowHue: 194, shadowAmt: 24, highlightHue: 44, highlightAmt: 14, vignette: 24, grain: 18, sharpen: 28 } },
+        { id: "zeiss-3d-pop", name: "Micro Contrast 3D", cat: "camera", params: { ...DEFAULT_PARAMS, exposure: 2, contrast: 26, highlights: -10, shadows: -6, fade: 0, temp: -3, tint: 2, vibrance: 18, saturation: 6, shadowHue: 214, shadowAmt: 12, highlightHue: 42, highlightAmt: 8, vignette: 18, sharpen: 32 } },
         // Film Looks
         { id: "kodak-portra-400", name: "Soft Portrait 400", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 10, contrast: 6, highlights: -18, shadows: 22, fade: 12, temp: 12, tint: 5, vibrance: 10, saturation: -6, shadowHue: 180, shadowAmt: 10, highlightHue: 38, highlightAmt: 24, grain: 16, sharpen: 10 } },
         { id: "kodak-gold-200", name: "Warm Gold 200", cat: "film", params: { ...DEFAULT_PARAMS, exposure: 6, contrast: 12, highlights: -14, shadows: 14, fade: 10, temp: 22, tint: 4, vibrance: 18, saturation: 4, shadowHue: 42, shadowAmt: 12, highlightHue: 44, highlightAmt: 34, vignette: 14, grain: 22 } },
@@ -2319,7 +2320,11 @@
         if (!keepStrength) presetStrength = 100;
         blendWithStrength();
         presetStatusLabel.textContent = preset.name;
-        syncAllUI();
+        syncAllUI({ skipMobileTray: mobileTab === "presets" });
+        const ms = document.getElementById("mobileStrengthSlider");
+        const mv = document.getElementById("mobileStrengthVal");
+        if (ms) ms.value = presetStrength;
+        if (mv) mv.textContent = `${presetStrength}%`;
         updateExportFilename();
         scheduleRender();
         pushHistory();
@@ -2597,8 +2602,10 @@
           strengthBar.className = "mobile-strength-bar";
           strengthBar.innerHTML = `<span>Strength</span>`;
           const sInput = document.createElement("input");
+          sInput.id = "mobileStrengthSlider";
           sInput.type = "range"; sInput.min = 0; sInput.max = 100; sInput.value = presetStrength;
           const sVal = document.createElement("span");
+          sVal.id = "mobileStrengthVal";
           sVal.className = "slider-val";
           sVal.textContent = `${presetStrength}%`;
           sInput.addEventListener("input", () => {
@@ -4168,6 +4175,13 @@
           <p style="font-size:11.5px; color:var(--text-dim);">Kontak / saran / laporan bug: melalui kanal resmi <strong>vivegelato.id</strong>.</p>
         `,
         changelog: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.15.3 · Build #19 <span style="color:var(--text-dim); font-weight:500;">(2026-12-30)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Fix bug <strong>filmstrip mobile lompat ke filter #1</strong> setelah klik preset (posisi scroll kini tetap di tempat).</li>
+              <li>Tambah preset gaya optik 3D: <strong>Micro Contrast 3D</strong> (kategori <em>Camera</em>).</li>
+            </ul>
+          </div>
           <div class="info-card">
             <h4 style="margin-top:0;">v1.15.2 · Build #18 <span style="color:var(--text-dim); font-weight:500;">(2026-12-29)</span></h4>
             <ul style="margin-bottom:0;">
