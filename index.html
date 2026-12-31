@@ -393,7 +393,7 @@
     .compare-divider::before {
       content: "";
       position: absolute;
-      inset: 0 -18px;
+      inset: 0 -22px;
     }
     .split-active .compare-divider { display: block; }
 
@@ -1276,42 +1276,42 @@
       <div class="brand">
         <img class="brand-mark" src="./icon.svg" alt="Chroma Studio by Vive" />
         <span class="brand-name">Chroma Studio by Vive</span>
-        <span class="brand-badge" id="brandVerBadge">v1.16.0</span>
+        <span class="brand-badge" id="brandVerBadge">v1.16.1</span>
       </div>
 
       <div class="top-actions">
         <input id="fileInput" type="file" accept="image/*" multiple hidden />
-        <button class="icon-btn" id="openBtn" title="Open Photo(s) (O)">
+        <button class="icon-btn" id="openBtn" title="Open Photo(s) (O)" aria-label="Open photos">
           <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <span class="desktop-label">Open</span>
         </button>
-        <button class="icon-btn" id="batchBtn" title="Batch Queue &amp; Multi-Export (B)">
+        <button class="icon-btn" id="batchBtn" title="Batch Queue &amp; Multi-Export (B)" aria-label="Batch editor">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 5V3a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-2"/></svg>
           <span class="desktop-label">Batch</span>
           <span class="batch-count-badge" id="batchCountBadge">0</span>
         </button>
-        <button class="icon-btn" id="autoBtn" title="Auto Enhance (A)">
+        <button class="icon-btn" id="autoBtn" title="Auto Enhance (A)" aria-label="Auto enhance">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
           <span class="desktop-label">Auto</span>
         </button>
-        <button class="icon-btn" id="undoBtn" title="Undo (Cmd+Z)" disabled>
+        <button class="icon-btn" id="undoBtn" title="Undo (Cmd+Z)" aria-label="Undo" disabled>
           <svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
         </button>
-        <button class="icon-btn" id="redoBtn" title="Redo (Cmd+Shift+Z)" disabled>
+        <button class="icon-btn" id="redoBtn" title="Redo (Cmd+Shift+Z)" aria-label="Redo" disabled>
           <svg viewBox="0 0 24 24"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
         </button>
         <div class="divider-v"></div>
-        <button class="icon-btn" id="splitBtn" title="Split Compare (S)">
+        <button class="icon-btn" id="splitBtn" title="Split Compare (S)" aria-label="Split compare before and after">
           <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
           <span class="desktop-label">Split</span>
         </button>
-        <button class="icon-btn" id="histBtn" title="Toggle Histogram (H)">
+        <button class="icon-btn" id="histBtn" title="Toggle Histogram (H)" aria-label="Toggle histogram">
           <svg viewBox="0 0 24 24"><line x1="4" y1="20" x2="20" y2="20"/><path d="M4 17l3-4 3 2 3-8 4 6 3-2"/></svg>
         </button>
-        <button class="icon-btn" id="resetBtn" title="Reset (R)">
+        <button class="icon-btn" id="resetBtn" title="Reset (R)" aria-label="Reset adjustments">
           <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
         </button>
-        <button class="icon-btn" id="infoBtn" title="About, FAQ &amp; Privacy">
+        <button class="icon-btn" id="infoBtn" title="About, FAQ &amp; Privacy" aria-label="About, FAQ and Privacy">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
         </button>
         <button class="btn-export-top" id="downloadBtn" title="Export (E)">
@@ -1420,7 +1420,7 @@
             <span><span class="kbd">S</span> Split</span>
             <span><span class="kbd">H</span> Histogram</span>
             <span><span class="kbd">⌘Z</span> Undo</span>
-            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.16.0 · b20</button>
+            <button type="button" class="info-ver-link" id="footerVerBtn" title="About &amp; Changelog">v1.16.1 · b21</button>
           </div>
         </footer>
       </section>
@@ -1577,7 +1577,7 @@
           <div>
             <div style="font-size:15px; font-weight:750; letter-spacing:-0.02em; display:flex; align-items:center;">
               Chroma Studio by Vive
-              <span class="info-ver-pill" id="infoVerPill">v1.16.0 · b20</span>
+              <span class="info-ver-pill" id="infoVerPill">v1.16.1 · b21</span>
             </div>
             <div style="font-size:11px; color:var(--text-dim);" id="infoBuildDate">Build 2026-12-29 · 100% Local &amp; Private</div>
           </div>
@@ -1620,21 +1620,23 @@
   <script>
     (() => {
       // ===== Centralized App Version & Build (bump together with sw.js & VERSION.json) =====
-      const APP_VERSION = "1.16.0";
-      const APP_BUILD = 20;
+      const APP_VERSION = "1.16.1";
+      const APP_BUILD = 21;
       const APP_BUILD_DATE = "2026-12-31";
       const VERSION_LABEL = `v${APP_VERSION} · b${APP_BUILD}`;
       window.CHROMA_APP_INFO = { version: APP_VERSION, build: APP_BUILD, buildDate: APP_BUILD_DATE };
 
       const STORAGE_KEY = "chroma_local_custom_presets_v1";
-      const MAX_PREVIEW_DIM = 1360;
+      const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const IS_MOBILE = IS_IOS || /Android/i.test(navigator.userAgent || "");
+      const MAX_PREVIEW_DIM = IS_MOBILE ? 1024 : 1360;
       const THUMB_WIDTH = 150;
       const MAX_HISTORY = 30;
-      const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      const MAX_FILE_BYTES = 100 * 1024 * 1024; // 100MB decode-bomb guard
       const MAX_EXPORT_PIXELS = IS_IOS ? 12200000 : 50000000; // 12.2MP exact iPhone 4032x3024 (safe headroom on iOS Safari); Desktop/Android up to 50MP
       const MAX_EXPORT_DIM = IS_IOS ? 8192 : 10000;
       const MAX_CUSTOM_PRESETS = 100;
-      const MAX_BATCH_ITEMS = 30;
+      const MAX_BATCH_ITEMS = IS_MOBILE ? 15 : 30;
 
       // Scale (w,h) down so the framed export canvas stays within canvas limits.
       function cappedExportSize(w, h, frame) {
@@ -2947,6 +2949,7 @@
 
       async function handleFile(file) {
         if (!isSupportedImageFile(file)) { showToast("Choose a JPG, PNG, WebP, or HEIC image."); return; }
+        if (file.size > MAX_FILE_BYTES) { showToast("File too large (max 100 MB)."); return; }
         try {
           const res = await loadImageWithHeicFallback(file);
           loadImageObject(res.img, res.file.name);
@@ -3239,7 +3242,9 @@
       }
 
       function handleFiles(fileList) {
-        const files = Array.from(fileList || []).filter(isSupportedImageFile);
+        const raw = Array.from(fileList || []).filter(isSupportedImageFile);
+        const files = raw.filter((f) => f.size <= MAX_FILE_BYTES);
+        if (files.length < raw.length) showToast("Skipped file(s) over 100 MB.");
         if (!files.length) { showToast("Choose JPG, PNG, WebP, or HEIC image(s)."); return; }
 
         if (files.length === 1 && batchItems.length === 0) {
@@ -4201,6 +4206,15 @@
           <p style="font-size:11.5px; color:var(--text-dim);">Kontak / saran / laporan bug: melalui kanal resmi <strong>vivegelato.id</strong>.</p>
         `,
         changelog: `
+          <div class="info-card">
+            <h4 style="margin-top:0;">v1.16.1 · Build #21 <span style="color:var(--text-dim); font-weight:500;">(2026-12-31)</span></h4>
+            <ul style="margin-bottom:0;">
+              <li>Lanjutan audit Muse AI: <code>manifest.json</code> (<code>id</code>, <code>lang</code>, <code>categories</code>, icon <code>maskable</code> terpisah).</li>
+              <li><code>sw.js</code> v21: <strong>cache-first</strong> aset statis &amp; <strong>stale-while-revalidate</strong> HTML.</li>
+              <li>Mobile RAM/FPS: preview HP <code>1024px</code> &amp; batch HP cap <code>15</code> foto (export tetap full-res).</li>
+              <li>Area sentuh Split Compare <strong>44px</strong>, <code>aria-label</code> tombol ikon, &amp; batas file <strong>100 MB</strong>.</li>
+            </ul>
+          </div>
           <div class="info-card">
             <h4 style="margin-top:0;">v1.16.0 · Build #20 <span style="color:var(--text-dim); font-weight:500;">(2026-12-31)</span></h4>
             <ul style="margin-bottom:0;">

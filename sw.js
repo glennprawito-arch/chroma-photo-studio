@@ -1,6 +1,6 @@
 // Bump CACHE_NAME together with APP_VERSION / APP_BUILD in index.html & VERSION.json
-const CACHE_NAME = "chroma-photo-studio-v20";
-const ASSETS = [
+const CACHE_NAME = "chroma-photo-studio-v21";
+const STATIC_ASSETS = [
   "./",
   "./index.html",
   "./privacy.html",
@@ -17,7 +17,7 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
   );
 });
 
@@ -29,17 +29,45 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function isHtmlRequest(req) {
+  return req.mode === "navigate" || (req.headers.get("accept") || "").includes("text/html");
+}
+
 self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  if (isHtmlRequest(req)) {
+    // Stale-while-revalidate for HTML pages
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkFetch = fetch(req)
+            .then((resp) => {
+              if (resp && resp.status === 200) cache.put(req, resp.clone());
+              return resp;
+            })
+            .catch(() => cached || cache.match("./index.html"));
+          return cached || networkFetch;
+        })
+      )
+    );
+    return;
+  }
+
+  // Cache-first for static assets (JS, vendor HEIC decoder, icons, JSON)
   event.respondWith(
-    fetch(event.request)
-      .then((resp) => {
+    caches.match(req).then((cached) => {
+      if (cached) return cached;
+      return fetch(req).then((resp) => {
         if (resp && resp.status === 200 && resp.type === "basic") {
           const clone = resp.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
         }
         return resp;
-      })
-      .catch(() => caches.match(event.request).then((c) => c || caches.match("./index.html")))
+      });
+    })
   );
 });

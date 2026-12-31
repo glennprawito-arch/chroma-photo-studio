@@ -1,7 +1,10 @@
 {
+  "id": "/",
   "name": "Chroma Studio by Vive",
   "short_name": "Chroma by Vive",
   "description": "Chroma Studio by Vive — browser-based photo color grading with film looks, LUT .cube import, HSL, batch editing, and custom presets. 100% local & private.",
+  "lang": "en",
+  "categories": ["photo", "photography"],
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -19,7 +22,13 @@
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "./icon.svg",
