@@ -1,6 +1,19 @@
 // Bump CACHE_NAME together with APP_VERSION / APP_BUILD in index.html & VERSION.json
-const CACHE_NAME = "chroma-photo-studio-v19";
-const ASSETS = ["./", "./index.html", "./chroma-plus.js", "./chroma-fase2.js", "./manifest.json", "./VERSION.json", "./icon.svg", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
+const CACHE_NAME = "chroma-photo-studio-v20";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./privacy.html",
+  "./chroma-plus.js",
+  "./chroma-fase2.js",
+  "./vendor/heic2any.min.js",
+  "./manifest.json",
+  "./VERSION.json",
+  "./icon.svg",
+  "./icon-180.png",
+  "./icon-192.png",
+  "./icon-512.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
