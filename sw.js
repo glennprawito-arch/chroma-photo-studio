@@ -1,8 +1,9 @@
 // Bump CACHE_NAME together with APP_VERSION / APP_BUILD in index.html & VERSION.json
-const CACHE_NAME = "chroma-photo-studio-v21";
+const CACHE_NAME = "chroma-photo-studio-v22";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
+  "./app.js",
   "./privacy.html",
   "./chroma-plus.js",
   "./chroma-fase2.js",

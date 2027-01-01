@@ -64,18 +64,38 @@
   }
 
   // 3. For This Photo v2: heuristik lokal kaya (exposure, kontras, saturasi, warmth, skin, sky/nature, low/high-key)
+  // Generic internal IDs (trademark-safe) + legacy alias map for backward compatibility with old recipes/favorites
+  var LEGACY_ID_MAP = {
+    'hasselblad-hncs': 'true-color-natural',
+    'hasselblad-xpan': 'panorama-film',
+    'leica-classic': 'classic-reportage',
+    'leica-eternal': 'eternal-soft',
+    'leica-monochrom': 'reportage-mono',
+    'ricoh-gr-positive': 'street-positive',
+    'zeiss-3d-pop': 'micro-contrast-3d',
+    'kodak-portra-400': 'soft-portrait-400',
+    'kodak-gold-200': 'warm-gold-200',
+    'cinestill-800t': 'tungsten-night-800',
+    'fuji-velvia-50': 'vivid-slide-50',
+    'fuji-classic': 'classic-matte',
+    'vintage-kodak': 'vintage-warm-film',
+    'vsco-a6': 'faded-soft-editorial',
+    'ilford-hp5': 'grainy-mono-400'
+  };
+  function resolvePresetId(id){ return LEGACY_ID_MAP[id] || id; }
+
   var SMART_POOL = [
-    { id:'hasselblad-hncs', name:'Hasselblad HNCS' },
-    { id:'leica-classic', name:'Leica Classic' },
-    { id:'leica-monochrom', name:'Leica Mono' },
-    { id:'kodak-portra-400', name:'Portra 400' },
-    { id:'kodak-gold-200', name:'Gold 200' },
-    { id:'cinestill-800t', name:'CineStill 800T' },
-    { id:'fuji-velvia-50', name:'Velvia 50' },
-    { id:'fuji-classic', name:'Classic Chrome' },
+    { id:'true-color-natural', name:'True Color Natural' },
+    { id:'classic-reportage', name:'Classic Reportage' },
+    { id:'reportage-mono', name:'Reportage Mono' },
+    { id:'soft-portrait-400', name:'Soft Portrait 400' },
+    { id:'warm-gold-200', name:'Warm Gold 200' },
+    { id:'tungsten-night-800', name:'Tungsten Night 800' },
+    { id:'vivid-slide-50', name:'Vivid Slide 50' },
+    { id:'classic-matte', name:'Classic Matte' },
     { id:'teal-orange', name:'Teal & Orange' },
     { id:'clean-cream', name:'Clean Cream' },
-    { id:'vsco-a6', name:'VSCO A6' },
+    { id:'faded-soft-editorial', name:'Faded Soft Editorial' },
     { id:'disposable-98', name:'Disposable 98' },
     { id:'ccd-night', name:'CCD Night' },
     { id:'golden-hour', name:'Golden Hour' },
@@ -108,14 +128,14 @@
       var strength = 85;
       var reason = 'Balanced tone & clean contrast';
 
-      if (item.id === 'cinestill-800t') {
+      if (item.id === 'tungsten-night-800') {
         if (b < 90 || dark > 0.4) { score += 5; strength = 88; reason = 'Low-light — cinematic tungsten night tone'; }
         if (blue > 0.18 && b < 120) { score += 2; reason = 'Cool shadows — neon night vibe'; }
       } else if (item.id === 'ccd-night') {
         if (b < 92) { score += 4; strength = 82; reason = 'Dark scene — punchy CCD flash look'; }
       } else if (item.id === 'disposable-98') {
         if (b < 95 || dark > 0.35) { score += 3.5; strength = 80; reason = 'Low-light — nostalgic film grain & leak'; }
-      } else if (item.id === 'kodak-portra-400') {
+      } else if (item.id === 'soft-portrait-400') {
         if (skin > 0.12) { score += 5.5; strength = 86; reason = 'Portrait — creamy skin & soft highlights'; }
         else if (warmth > 8 && b > 115) { score += 2.5; strength = 80; reason = 'Warm light — flattering film roll-off'; }
       } else if (item.id === 'warm-portrait') {
@@ -126,30 +146,30 @@
         else if (warmth > 6 && s < 95) { score += 2; strength = 75; reason = 'Soft warm scene — clean food/product tone'; }
       } else if (item.id === 'soft-fade') {
         if (b > 165 || s > 130) { score += 3.8; strength = 75; reason = s > 130 ? 'High saturation — softens bold colors' : 'Bright scene — gentle matte fade'; }
-      } else if (item.id === 'vsco-a6') {
+      } else if (item.id === 'faded-soft-editorial') {
         if (b > 145 && c > 30) { score += 3; strength = 78; reason = 'Daylight — calm analog lifestyle fade'; }
       } else if (item.id === 'teal-orange') {
         if (blue > 0.16 && warmth > -15) { score += 4.5; strength = 82; reason = 'Cool sky/water — classic Teal & Orange pop'; }
         else if (c > 42 && s > 60) { score += 2.5; strength = 75; reason = 'Rich contrast — cinematic color separation'; }
-      } else if (item.id === 'fuji-classic') {
+      } else if (item.id === 'classic-matte') {
         if (green > 0.15) { score += 4.8; strength = 88; reason = 'Nature/greens — muted editorial chrome'; }
         else if (blue > 0.18) { score += 3; strength = 82; reason = 'Travel scene — crisp documentary blues'; }
-      } else if (item.id === 'fuji-velvia-50') {
+      } else if (item.id === 'vivid-slide-50') {
         if ((green > 0.16 || blue > 0.2) && s < 95) { score += 4.2; strength = 76; reason = 'Landscape — rich vibrant slide colors'; }
       } else if (item.id === 'golden-hour') {
         if (s < 65 && b > 95) { score += 4.5; strength = 80; reason = 'Muted tones — adds warm sunset glow'; }
         else if (warmth < -10) { score += 3; strength = 78; reason = 'Cool cast — warms up white balance'; }
-      } else if (item.id === 'kodak-gold-200') {
+      } else if (item.id === 'warm-gold-200') {
         if (warmth > 10 && b > 105 && b < 185) { score += 4; strength = 82; reason = 'Warm daylight — sunny vintage gold'; }
-      } else if (item.id === 'leica-classic') {
-        if (c < 40) { score += 4.2; strength = 85; reason = 'Flat contrast — adds punchy Leica depth'; }
+      } else if (item.id === 'classic-reportage') {
+        if (c < 40) { score += 4.2; strength = 85; reason = 'Flat contrast — adds punchy classic depth'; }
         else if (c >= 40 && s < 85) { score += 3; strength = 80; reason = 'Editorial tones — rich deep blacks'; }
-      } else if (item.id === 'hasselblad-hncs') {
+      } else if (item.id === 'true-color-natural') {
         score += 2.2;
         strength = 80;
         reason = 'True-to-life color & crisp dynamic range';
         if (b >= 95 && b <= 170 && s >= 45 && s <= 115) { score += 1.8; }
-      } else if (item.id === 'leica-monochrom') {
+      } else if (item.id === 'reportage-mono') {
         if (c < 34 || (s < 32 && c > 35)) { score += 3.6; strength = 88; reason = 'Strong shape/low color — dramatic B&W'; }
       } else if (item.id === 'mono-grain') {
         if (c < 32) { score += 2.8; strength = 80; reason = 'Soft contrast — timeless grainy mono'; }
@@ -218,7 +238,7 @@
   function mulberry(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a);
     t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
 
-  var api = { LOOKS:LOOKS, EXPORT_PRESETS:EXPORT_PRESETS, sanitizeParams:sanitizeParams,
+  var api = { LOOKS:LOOKS, EXPORT_PRESETS:EXPORT_PRESETS, LEGACY_ID_MAP:LEGACY_ID_MAP, resolvePresetId:resolvePresetId, sanitizeParams:sanitizeParams,
     applyStrength:applyStrength, encodeRecipe:encodeRecipe, decodeRecipe:decodeRecipe,
     suggestLooks:suggestLooks, exportSize:exportSize, exportName:exportName,
     createLibrary:createLibrary, drawLightLeak:drawLightLeak, drawDateStamp:drawDateStamp };
